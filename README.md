@@ -8,9 +8,9 @@ Small-business owners in Bangladesh often lack formal collateral or credit burea
 
 ## Links
 
-- **Live demo:** `[VERCEL_URL]`
-- **Video pitch:** `[YOUTUBE_URL]`
-- **Pitch deck:** `[DRIVE_URL]`
+- **Live demo:** [`\[VERCEL_URL\]`](https://credix-lovat.vercel.app/)
+- **Video pitch:** [`\[YOUTUBE_URL\]`](https://youtu.be/uicrfq-ofSw?si=hVTP2zZ6NNCDhJXV)
+- **Pitch deck:** [`\[DRIVE_URL\]`](https://drive.google.com/file/d/1UhXakoYWHQGple76IYHe1TRExY4CbELb/view?usp=sharing)
 
 ---
 
@@ -86,7 +86,10 @@ Credix's AI layer is an independent domain pipeline built to assist human decisi
 
 ## Team
 
-- `[NAMES]`
+- MD. Alvi Chowdhury
+- Ishfak Mahbub Samin
+- Naimur Mostafiz Nuder
+- Monoranjan Rajbongshi
 
 ---
 
