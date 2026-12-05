@@ -1,5 +1,5 @@
-import { MarketplaceClient } from "@/components/MarketplaceClient";
+import { LandingPage } from "@/components/LandingPage";
 
 export default function HomePage() {
-  return <MarketplaceClient />;
+  return <LandingPage />;
 }
