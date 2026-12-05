@@ -15,6 +15,7 @@ import { useTheme } from "./ThemeProvider";
 
 const NAV_ITEMS = [
   { href: "/", label: "Loan Marketplace" },
+  { href: "/borrower", label: "Borrower Flow" },
   { href: "/borrowers", label: "Borrowers" },
   { href: "/risk-protection", label: "Trust & Protection" },
 ];

@@ -140,6 +140,18 @@ export function MarketplaceClient() {
               Browse open requests
             </a>
             <Link
+              href="/borrower"
+              className="inline-flex items-center justify-center min-h-[44px] px-5 text-sm font-medium border transition-colors"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                color: "var(--ink-primary)",
+                borderColor: "var(--border-default)",
+                borderRadius: "var(--radius-sm)",
+              }}
+            >
+              Apply as a borrower
+            </Link>
+            <Link
               href="/risk-protection"
               className="inline-flex items-center justify-center min-h-[44px] px-5 text-sm font-medium border transition-colors"
               style={{
