@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatBDT } from "@/lib/format-bdt";
+import { calculateLoanBreakdown } from "@/lib/loan-math";
 import {
   buildDemoFractionalContributions,
   DEMO_KYC_RESULT,
@@ -41,36 +42,49 @@ export function BorrowerDashboardStep({
 }: BorrowerDashboardStepProps) {
   const [paidCount, setPaidCount] = useState<number>(1);
 
-  const principalBDT = application.principalBDT;
-  const feeBDT = Math.round(principalBDT * 0.02 * 100) / 100;
-  const totalRepayableBDT = Math.round((principalBDT + feeBDT) * 100) / 100;
-  const tenure = application.tenureMonths;
+  const breakdown = useMemo(
+    () =>
+      calculateLoanBreakdown(
+        application.principalBDT,
+        application.interestRatePct,
+        application.tenureMonths
+      ),
+    [
+      application.principalBDT,
+      application.interestRatePct,
+      application.tenureMonths,
+    ]
+  );
 
+  const tenure = application.tenureMonths;
   const fractionalContributions = useMemo(
-    () => buildDemoFractionalContributions(principalBDT),
-    [principalBDT]
+    () => buildDemoFractionalContributions(breakdown.principalBDT),
+    [breakdown.principalBDT]
   );
 
   const scheduleRows = useMemo(() => {
-    const basePrincipal = Math.floor((principalBDT / tenure) * 100) / 100;
-    const baseFee = Math.floor((feeBDT / tenure) * 100) / 100;
+    const basePrincipal =
+      Math.floor((breakdown.principalBDT / tenure) * 100) / 100;
+    const baseInterest =
+      Math.floor((breakdown.interestBDT / tenure) * 100) / 100;
 
     let runningPrincipal = 0;
-    let runningFee = 0;
+    let runningInterest = 0;
 
     return Array.from({ length: tenure }, (_, idx) => {
       const isLast = idx === tenure - 1;
       const principalPart = isLast
-        ? Math.round((principalBDT - runningPrincipal) * 100) / 100
+        ? Math.round((breakdown.principalBDT - runningPrincipal) * 100) / 100
         : basePrincipal;
-      const feePart = isLast
-        ? Math.round((feeBDT - runningFee) * 100) / 100
-        : baseFee;
+      const interestPart = isLast
+        ? Math.round((breakdown.interestBDT - runningInterest) * 100) / 100
+        : baseInterest;
 
       runningPrincipal += principalPart;
-      runningFee += feePart;
+      runningInterest += interestPart;
 
-      const totalInstallment = Math.round((principalPart + feePart) * 100) / 100;
+      const totalInstallment =
+        Math.round((principalPart + interestPart) * 100) / 100;
       const installmentNo = idx + 1;
       const status: "paid" | "due_next" | "scheduled" =
         installmentNo <= paidCount
@@ -83,12 +97,12 @@ export function BorrowerDashboardStep({
         installmentNo,
         dueDate: DUE_MONTHS[idx] ?? `Month ${installmentNo}`,
         principalPart,
-        feePart,
+        interestPart,
         totalInstallment,
         status,
       };
     });
-  }, [principalBDT, feeBDT, tenure, paidCount]);
+  }, [breakdown.principalBDT, breakdown.interestBDT, tenure, paidCount]);
 
   const totalRepaidBDT = useMemo(() => {
     return (
@@ -102,17 +116,15 @@ export function BorrowerDashboardStep({
 
   const remainingBalanceBDT = Math.max(
     0,
-    Math.round((totalRepayableBDT - totalRepaidBDT) * 100) / 100
+    Math.round((breakdown.totalRepaymentBDT - totalRepaidBDT) * 100) / 100
   );
 
-  const nextInstallment = scheduleRows.find((r) => r.status === "due_next") ?? null;
+  const nextInstallment =
+    scheduleRows.find((r) => r.status === "due_next") ?? null;
   const allPaid = paidCount >= tenure;
 
   return (
-    <section
-      aria-labelledby="step-dashboard-heading"
-      className="space-y-6"
-    >
+    <section aria-labelledby="step-dashboard-heading" className="space-y-6">
       {/* Top Status & Verification Summary */}
       <div
         className="border p-5 sm:p-6 space-y-4"
@@ -141,7 +153,9 @@ export function BorrowerDashboardStep({
                   backgroundColor: allPaid
                     ? "var(--navy-tint)"
                     : "var(--status-success-tint)",
-                  color: allPaid ? "var(--navy-ink)" : "var(--status-success-ink)",
+                  color: allPaid
+                    ? "var(--navy-ink)"
+                    : "var(--status-success-ink)",
                   borderColor: allPaid
                     ? "var(--navy-primary)"
                     : "var(--status-success)",
@@ -190,7 +204,8 @@ export function BorrowerDashboardStep({
               {DEMO_KYC_RESULT.fullName} · {application.purpose}
             </h2>
             <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-              Qard Hasan (0% interest) + 2% Ujrah fee ({formatBDT(feeBDT, { decimals: 2 })})
+              {application.interestRatePct}%/yr simple interest ({formatBDT(breakdown.interestBDT, { decimals: 2 })} total interest) · Separate 2% platform fee:{" "}
+              {formatBDT(breakdown.platformFeeBDT, { decimals: 2 })}
               {application.guarantorEnabled && application.guarantorName
                 ? ` · Guarantor: ${application.guarantorName} (${application.guarantorRelation})`
                 : " · No guarantor attached"}
@@ -219,10 +234,10 @@ export function BorrowerDashboardStep({
         >
           <div>
             <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-              Total repayable (principal + 2% fee)
+              Total repayment (principal + interest)
             </p>
             <p className="kpi-lg" style={{ color: "var(--ink-primary)" }}>
-              {formatBDT(totalRepayableBDT, { decimals: 2 })}
+              {formatBDT(breakdown.totalRepaymentBDT, { decimals: 2 })}
             </p>
           </div>
           <div>
@@ -251,7 +266,9 @@ export function BorrowerDashboardStep({
           className="lg:col-span-5 border p-5 space-y-4"
           style={{
             backgroundColor: "var(--bg-surface)",
-            borderColor: allPaid ? "var(--status-success)" : "var(--brand-primary)",
+            borderColor: allPaid
+              ? "var(--status-success)"
+              : "var(--brand-primary)",
             borderRadius: "var(--radius-md)",
           }}
         >
@@ -275,8 +292,8 @@ export function BorrowerDashboardStep({
                   {formatBDT(nextInstallment.totalInstallment, { decimals: 2 })}
                 </p>
                 <p className="text-xs pt-1 tabular-nums" style={{ color: "var(--ink-secondary)" }}>
-                  Principal {formatBDT(nextInstallment.principalPart, { decimals: 2 })} + Fee share{" "}
-                  {formatBDT(nextInstallment.feePart, { decimals: 2 })}
+                  Principal {formatBDT(nextInstallment.principalPart, { decimals: 2 })} + Interest{" "}
+                  {formatBDT(nextInstallment.interestPart, { decimals: 2 })}
                 </p>
               </div>
 
@@ -329,7 +346,7 @@ export function BorrowerDashboardStep({
               Funding progress &amp; fractional lender contributions
             </h3>
             <span className="text-xs font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
-              {formatBDT(principalBDT)} of {formatBDT(principalBDT)} (100%)
+              {formatBDT(breakdown.principalBDT)} of {formatBDT(breakdown.principalBDT)} (100%)
             </span>
           </div>
 
@@ -349,7 +366,7 @@ export function BorrowerDashboardStep({
           <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
             Funded by {fractionalContributions.length} individual lenders (for example, 4 ×{" "}
             {formatBDT(fractionalContributions[0]?.amountBDT ?? 5_000)} for a{" "}
-            {formatBDT(principalBDT)} loan):
+            {formatBDT(breakdown.principalBDT)} loan):
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -387,12 +404,18 @@ export function BorrowerDashboardStep({
             Repayment schedule ({tenure} monthly installments)
           </h3>
           <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
-            Demo data · 0% interest
+            Demo data · {application.interestRatePct}%/yr simple interest
           </span>
         </div>
 
         {/* Desktop / Tablet Table */}
-        <div className="hidden sm:block overflow-x-auto border" style={{ borderColor: "var(--border-subtle)", borderRadius: "var(--radius-sm)" }}>
+        <div
+          className="hidden sm:block overflow-x-auto border"
+          style={{
+            borderColor: "var(--border-subtle)",
+            borderRadius: "var(--radius-sm)",
+          }}
+        >
           <table className="w-full text-left border-collapse text-sm">
             <thead>
               <tr
@@ -406,8 +429,10 @@ export function BorrowerDashboardStep({
                 <th scope="col" className="py-2.5 px-3">Installment</th>
                 <th scope="col" className="py-2.5 px-3">Due date</th>
                 <th scope="col" className="py-2.5 px-3 text-right">Principal</th>
-                <th scope="col" className="py-2.5 px-3 text-right">2% Fee share</th>
-                <th scope="col" className="py-2.5 px-3 text-right">Total due</th>
+                <th scope="col" className="py-2.5 px-3 text-right">
+                  Interest ({application.interestRatePct}%/yr)
+                </th>
+                <th scope="col" className="py-2.5 px-3 text-right">Total installment</th>
                 <th scope="col" className="py-2.5 px-3 text-right">Status</th>
               </tr>
             </thead>
@@ -424,7 +449,7 @@ export function BorrowerDashboardStep({
                     {formatBDT(row.principalPart, { decimals: 2 })}
                   </td>
                   <td className="py-3 px-3 text-right tabular-nums" style={{ color: "var(--ink-secondary)" }}>
-                    {formatBDT(row.feePart, { decimals: 2 })}
+                    {formatBDT(row.interestPart, { decimals: 2 })}
                   </td>
                   <td className="py-3 px-3 text-right font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
                     {formatBDT(row.totalInstallment, { decimals: 2 })}
@@ -461,6 +486,10 @@ export function BorrowerDashboardStep({
                 <span className="font-semibold text-sm tabular-nums" style={{ color: "var(--ink-primary)" }}>
                   {formatBDT(row.totalInstallment, { decimals: 2 })}
                 </span>
+              </div>
+              <div className="flex items-center justify-between text-xs tabular-nums" style={{ color: "var(--ink-muted)" }}>
+                <span>Principal {formatBDT(row.principalPart, { decimals: 2 })}</span>
+                <span>Interest {formatBDT(row.interestPart, { decimals: 2 })}</span>
               </div>
             </div>
           ))}

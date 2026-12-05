@@ -21,12 +21,12 @@ const BORROWER_STEPS = [
   {
     step: "3. Apply",
     detail:
-      "Request principal within assessed capacity, pick a 3 to 12 month tenure, and optionally add a guarantor.",
+      "Request principal within assessed capacity, review your risk-based annual interest rate, and optionally add a guarantor.",
   },
   {
     step: "4. Repay",
     detail:
-      "Receive funds via approved custody channels and follow a transparent monthly schedule.",
+      "Receive funds via approved custody channels and follow a transparent monthly principal-plus-interest schedule.",
   },
 ];
 
@@ -34,12 +34,12 @@ const LENDER_STEPS = [
   {
     step: "1. Browse",
     detail:
-      "Inspect verified borrower businesses, consented cash-flow factors, and guarantor status.",
+      "Inspect verified borrower businesses, risk-based interest rates, consented capacity, and guarantor status.",
   },
   {
     step: "2. Contribute fractionally",
     detail:
-      "Fund a portion of a loan (for example ৳5,000 of a ৳20,000 request) rather than the full sum.",
+      "Fund a portion of a loan (for example ৳5,000 of a ৳20,000 request) and preview expected interest return.",
   },
   {
     step: "3. Auto-diversify",
@@ -49,7 +49,7 @@ const LENDER_STEPS = [
   {
     step: "4. Track",
     detail:
-      "Follow funding progress, upcoming installment dates, and repayments received on one ledger.",
+      "Follow funding progress, proportional ownership %, interest earned, and repayments on one ledger.",
   },
 ];
 
@@ -62,7 +62,7 @@ const AI_MODULES = [
   {
     title: "Assessment",
     description:
-      "Summarizes consented income, expenses, and obligations while listing exact positive and negative factors instead of an opaque score.",
+      "Summarizes consented income, expenses, and obligations and recommends a risk-based rate (10% to 16%) with explicit factors instead of an opaque score.",
   },
   {
     title: "Fraud monitoring",
@@ -72,7 +72,7 @@ const AI_MODULES = [
   {
     title: "Matching",
     description:
-      "Suggests open requests aligned with each lender's available balance, preferred contribution size, and Trust Ladder cap.",
+      "Suggests open requests aligned with each lender's available balance, target diversification, and Trust Ladder cap.",
   },
 ];
 
@@ -84,16 +84,16 @@ const TRUST_SAFEGUARDS = [
     badge: "Partner verified (demo)",
   },
   {
-    title: "Qard Hasan (no interest)",
+    title: "Lender interest & separate 2% platform fee",
     detail:
-      "Borrowers repay principal without contractual interest. Any alternative profit model requires separate legal and Shariah structuring.",
-    badge: "0% interest",
+      "Lenders earn interest; Credix earns a separate 2% platform fee. Borrowers see interest and the separate platform fee clearly before signing.",
+    badge: "Transparent pricing",
   },
   {
-    title: "2% platform fee",
+    title: "Explainable risk-based pricing",
     detail:
-      "Prototype assumes a 2% Ujrah service fee (৳400.00 on ৳20,000), separated clearly from principal and subject to Shariah review.",
-    badge: "Fee separated",
+      "Simple interest (for example 10% to 16% annually) is set with visible cash-flow and tenure factors, never hidden compounding charges.",
+    badge: "Simple interest",
   },
   {
     title: "Shield Fund (partial, not guaranteed)",
@@ -120,7 +120,7 @@ export function LandingPage() {
             className="text-base sm:text-lg max-w-[65ch]"
             style={{ color: "var(--ink-secondary)" }}
           >
-            Credix connects verified micro-merchants who lack formal collateral with individual lenders who want transparent, fractional participation under a Qard Hasan (0% interest) model.
+            Credix connects verified micro-merchants who lack formal collateral with everyday individual lenders who contribute fractionally from ৳1,000 and earn risk-based simple interest.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -150,7 +150,7 @@ export function LandingPage() {
           </div>
         </div>
 
-        {/* Worked Ledger Example from PRODUCT.md */}
+        {/* Worked Ledger Example */}
         <aside
           aria-label="Illustrative fractional loan example"
           className="lg:col-span-5 border p-5 space-y-4"
@@ -166,7 +166,7 @@ export function LandingPage() {
           >
             <div>
               <p className="text-xs font-medium" style={{ color: "var(--ink-muted)" }}>
-                Illustrative example (PRODUCT.md)
+                Illustrative example (6 months · 12%/yr)
               </p>
               <p className="text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
                 Rahim&apos;s inventory loan · Mirpur-10, Dhaka
@@ -186,26 +186,26 @@ export function LandingPage() {
 
           <dl className="divide-y text-sm" style={{ borderColor: "var(--border-subtle)" }}>
             <div className="py-2 flex items-center justify-between gap-4">
-              <dt style={{ color: "var(--ink-secondary)" }}>Principal requested</dt>
+              <dt style={{ color: "var(--ink-secondary)" }}>Principal (4 × ৳5,000)</dt>
               <dd className="font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
                 {formatBDT(20_000)}
               </dd>
             </div>
             <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt style={{ color: "var(--ink-secondary)" }}>Fractional funding</dt>
+              <dt style={{ color: "var(--ink-secondary)" }}>Simple interest (12%/yr, 6 mo)</dt>
               <dd className="font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
-                4 × {formatBDT(5_000)}
+                {formatBDT(1_200, { decimals: 2 })}
               </dd>
             </div>
             <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt style={{ color: "var(--ink-secondary)" }}>Interest (Qard Hasan)</dt>
-              <dd className="font-medium tabular-nums" style={{ color: "var(--status-success)" }}>
-                {formatBDT(0)} (0%)
+              <dt style={{ color: "var(--ink-secondary)" }}>Monthly installment (6 mo)</dt>
+              <dd className="font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                {formatBDT(3_533.33, { decimals: 2 })}
               </dd>
             </div>
             <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt style={{ color: "var(--ink-secondary)" }}>Platform fee (2%)</dt>
-              <dd className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
+              <dt style={{ color: "var(--ink-secondary)" }}>Platform fee (2%, separate)</dt>
+              <dd className="font-medium tabular-nums" style={{ color: "var(--ink-secondary)" }}>
                 {formatBDT(400, { decimals: 2 })}
               </dd>
             </div>
@@ -293,7 +293,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 3) How it works (Two columns: Borrower 4 steps | Lender 4 steps) */}
+      {/* 3) How it works */}
       <section aria-labelledby="how-it-works-heading" className="space-y-6">
         <div className="space-y-1.5">
           <h2
@@ -319,7 +319,10 @@ export function LandingPage() {
             }}
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="flex items-center justify-between gap-2 pb-3 border-b"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
                 <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
                   For Borrowers
                 </h3>
@@ -365,7 +368,10 @@ export function LandingPage() {
             }}
           >
             <div className="space-y-4">
-              <div className="flex items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="flex items-center justify-between gap-2 pb-3 border-b"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
                 <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
                   For Lenders
                 </h3>
@@ -404,7 +410,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 4) AI that explains itself (Asymmetric 4+8 layout) */}
+      {/* 4) AI that explains itself */}
       <section aria-labelledby="ai-explains-heading" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-4 space-y-3">
           <h2
@@ -415,7 +421,7 @@ export function LandingPage() {
             AI that explains itself
           </h2>
           <p className="text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-            AI reduces manual friction, never accountability. Every automated summary displays its underlying evidence, and human review stays available for any applicant or lender dispute.
+            AI reduces manual friction, never accountability. Every automated summary and interest rate recommendation displays its underlying evidence, and human review stays available for any applicant or lender dispute.
           </p>
           <div
             className="inline-flex items-start gap-2 p-3 text-xs border"
@@ -482,7 +488,7 @@ export function LandingPage() {
               </h2>
             </div>
             <p className="text-sm max-w-[65ch]" style={{ color: "var(--navy-ink)" }}>
-              Clear rules on identity verification, zero-interest financing, service fees, and reserve limits.
+              Lenders earn interest; Credix earns a separate 2% platform fee. Clear rules govern verification, pricing, and conditional reserves.
             </p>
           </div>
 

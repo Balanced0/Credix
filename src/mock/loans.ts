@@ -1,7 +1,31 @@
+import { calculateLoanBreakdown } from "@/lib/loan-math";
 import type { LoanRequest } from "./types";
 
+function buildLoan(
+  base: Omit<
+    LoanRequest,
+    | "totalInterestBDT"
+    | "totalRepaymentBDT"
+    | "monthlyInstallmentBDT"
+    | "platformFeeBDT"
+  >
+): LoanRequest {
+  const calc = calculateLoanBreakdown(
+    base.amountRequestedBDT,
+    base.interestRate,
+    base.termMonths
+  );
+  return {
+    ...base,
+    totalInterestBDT: calc.interestBDT,
+    totalRepaymentBDT: calc.totalRepaymentBDT,
+    monthlyInstallmentBDT: calc.monthlyInstallmentBDT,
+    platformFeeBDT: calc.platformFeeBDT,
+  };
+}
+
 export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
-  {
+  buildLoan({
     id: "CRX-2026-0401",
     borrowerId: "BRW-01",
     purposeTitle: "Dry goods, rice, and cooking oil inventory restock",
@@ -11,20 +35,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 15_000,
     lenderCount: 3,
     termMonths: 6,
-    monthlyInstallmentBDT: 3_333.33,
-    platformFeeBDT: 400,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 12,
     status: "funding_open",
     guarantorAttached: true,
     aiAssessmentFactors: [
-      "Proposed ৳3,333.33 monthly installment is 19% of ৳17,500 available repayment capacity.",
+      "Proposed ৳3,533.33 monthly installment is 20% of ৳17,500 available repayment capacity.",
       "6 years operating in the same Mirpur-10 shop location with verified guarantor.",
       "Prior ৳15,000 loan (CRX-2026-0409) repaid on schedule across 3 installments.",
     ],
     createdAt: "2026-11-28",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0402",
     borrowerId: "BRW-02",
     purposeTitle: "Two Juki overlock sewing machines for bridal tailoring orders",
@@ -34,20 +56,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 15_000,
     lenderCount: 3,
     termMonths: 6,
-    monthlyInstallmentBDT: 4_166.67,
-    platformFeeBDT: 500,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 11.5,
     status: "funding_open",
     guarantorAttached: true,
     aiAssessmentFactors: [
       "Zero existing monthly loan obligations reported in consented MFS statements.",
-      "Proposed ৳4,166.67 installment fits within ৳20,500 available monthly capacity.",
+      "Proposed ৳4,406.25 installment fits within ৳20,500 available monthly capacity.",
       "Currently repaying CRX-2026-0410 on time (4 of 6 installments cleared).",
     ],
     createdAt: "2026-11-29",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0403",
     borrowerId: "BRW-03",
     purposeTitle: "Poultry starter feed and cold-chain vaccine batch",
@@ -57,20 +77,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 40_000,
     lenderCount: 5,
     termMonths: 9,
-    monthlyInstallmentBDT: 6_666.67,
-    platformFeeBDT: 1_200,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 14,
     status: "funding_open",
     guarantorAttached: false,
     aiAssessmentFactors: [
-      "Monthly installment (৳6,666.67) is 27% of ৳25,000 available repayment capacity.",
-      "No guarantor attached; lenders rely on verified KYC and feed-cycle invoices.",
-      "Poultry revenue fluctuates by batch; 9-month term spreads cycle timing risk.",
+      "Monthly installment (৳7,366.67) is 29% of ৳25,000 available repayment capacity.",
+      "Higher 14%/yr risk rate set because no guarantor is attached and batch revenue is seasonal.",
+      "Verified KYC and feed supplier invoices support working-capital need.",
     ],
     createdAt: "2026-11-25",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0404",
     borrowerId: "BRW-04",
     purposeTitle: "Six battery-rickshaw charger units and spare tyres",
@@ -80,9 +98,7 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 25_000,
     lenderCount: 4,
     termMonths: 6,
-    monthlyInstallmentBDT: 7_500,
-    platformFeeBDT: 900,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 12.5,
     status: "funding_open",
     guarantorAttached: true,
     aiAssessmentFactors: [
@@ -92,8 +108,8 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     ],
     createdAt: "2026-11-30",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0405",
     borrowerId: "BRW-05",
     purposeTitle: "Cotton yarn cones and natural dye batch for 40 sarees",
@@ -103,20 +119,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 10_000,
     lenderCount: 2,
     termMonths: 6,
-    monthlyInstallmentBDT: 5_000,
-    platformFeeBDT: 600,
-    structureLabel: "Qard Hasan (0% interest)",
+    interestRate: 11,
     status: "funding_open",
     guarantorAttached: true,
     aiAssessmentFactors: [
       "Consented MFS inflows match wholesale buyer invoices over the last 4 months.",
-      "Proposed ৳5,000/month installment covers 25% of ৳20,000 available capacity.",
-      "Spouse verified as guarantor with signed Kafalah consent.",
+      "Proposed ৳5,275.00/month installment covers 26% of ৳20,000 available capacity.",
+      "Spouse verified as guarantor with signed guarantor consent.",
     ],
     createdAt: "2026-12-01",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0406",
     borrowerId: "BRW-06",
     purposeTitle: "Essential chronic-care medicine stock and backup UPS",
@@ -126,20 +140,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 65_000,
     lenderCount: 8,
     termMonths: 12,
-    monthlyInstallmentBDT: 8_333.33,
-    platformFeeBDT: 2_000,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 13.5,
     status: "funding_open",
     guarantorAttached: false,
     aiAssessmentFactors: [
       "High daily POS turnover (৳1,10,000/month) with verified DGDA pharmacy license.",
-      "Concurrent active loan CRX-2026-0412 (৳10,000/month) accounted for in net capacity.",
+      "Concurrent active loan CRX-2026-0412 accounted for in net monthly capacity.",
       "Fractional funding spread across 8+ lenders to keep per-lender exposure small.",
     ],
     createdAt: "2026-11-24",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0407",
     borrowerId: "BRW-07",
     purposeTitle: "Commercial tea urn, gas burner, and snack display case",
@@ -149,20 +161,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 10_000,
     lenderCount: 2,
     termMonths: 3,
-    monthlyInstallmentBDT: 5_000,
-    platformFeeBDT: 300,
-    structureLabel: "Qard Hasan (0% interest)",
+    interestRate: 12,
     status: "funding_open",
     guarantorAttached: true,
     aiAssessmentFactors: [
       "Short 3-month repayment horizon reduces exposure window for fractional lenders.",
-      "Installment of ৳5,000/month is 38% of ৳13,000 estimated monthly net capacity.",
+      "Installment of ৳5,150.00/month is 40% of ৳13,000 estimated monthly net capacity.",
       "Verified guarantor and 5 years continuous stall operation.",
     ],
     createdAt: "2026-12-02",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0408",
     borrowerId: "BRW-08",
     purposeTitle: "Potato and onion cold-storage wholesale crate advance",
@@ -172,9 +182,7 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 0,
     lenderCount: 0,
     termMonths: 6,
-    monthlyInstallmentBDT: 5_833.33,
-    platformFeeBDT: 700,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 15.5,
     status: "human_review",
     guarantorAttached: false,
     aiAssessmentFactors: [
@@ -184,30 +192,28 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     ],
     createdAt: "2026-12-03",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0409",
     borrowerId: "BRW-01",
     purposeTitle: "Festival spice and pulse stock expansion (completed)",
     purposeDetails:
-      "Short-term inventory expansion repaid in three monthly installments of ৳5,000.00.",
+      "Short-term inventory expansion repaid in three monthly installments.",
     amountRequestedBDT: 15_000,
     amountFundedBDT: 15_000,
     lenderCount: 3,
     termMonths: 3,
-    monthlyInstallmentBDT: 5_000,
-    platformFeeBDT: 300,
-    structureLabel: "Qard Hasan (0% interest)",
+    interestRate: 12,
     status: "completed",
     guarantorAttached: true,
     aiAssessmentFactors: [
-      "All 3 installments settled on or before due date via authorized MFS channel.",
+      "All 3 installments (৳5,150.00/month including interest) settled on time via authorized MFS channel.",
       "Past on-time completion recorded; never treated as a guarantee of future repayment.",
     ],
     createdAt: "2026-07-10",
     installmentsPaid: 3,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0410",
     borrowerId: "BRW-02",
     purposeTitle: "Industrial steam iron and embroidery thread bulk purchase",
@@ -217,20 +223,18 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 18_000,
     lenderCount: 4,
     termMonths: 6,
-    monthlyInstallmentBDT: 3_000,
-    platformFeeBDT: 360,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 12,
     status: "repaying",
     guarantorAttached: true,
     aiAssessmentFactors: [
       "4 of 6 scheduled installments received on time.",
-      "Next installment (৳3,000.00) scheduled for 2026-12-15.",
+      "Next installment (৳3,180.00) scheduled for 2026-12-15.",
     ],
     createdAt: "2026-08-05",
     nextDueDate: "2026-12-15",
     installmentsPaid: 4,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0411",
     borrowerId: "BRW-04",
     purposeTitle: "Lead-acid battery replacement batch for 4 rickshaws",
@@ -240,19 +244,17 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 50_000,
     lenderCount: 6,
     termMonths: 6,
-    monthlyInstallmentBDT: 8_333.33,
-    platformFeeBDT: 1_000,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 13,
     status: "funded_pending_disbursement",
     guarantorAttached: true,
     aiAssessmentFactors: [
-      "100% funded by 6 fractional lenders (average contribution ৳8,333.33).",
+      "100% funded by 6 fractional lenders.",
       "Funds held in authorized custody arrangement pending borrower and guarantor sign-off.",
     ],
     createdAt: "2026-11-27",
     installmentsPaid: 0,
-  },
-  {
+  }),
+  buildLoan({
     id: "CRX-2026-0412",
     borrowerId: "BRW-06",
     purposeTitle: "Cold-storage medicine shelving and billing counter upgrade",
@@ -262,17 +264,15 @@ export const MOCK_LOAN_REQUESTS: LoanRequest[] = [
     amountFundedBDT: 1_20_000,
     lenderCount: 12,
     termMonths: 12,
-    monthlyInstallmentBDT: 10_000,
-    platformFeeBDT: 2_400,
-    structureLabel: "Qard Hasan + 2% Ujrah service fee",
+    interestRate: 14,
     status: "repaying",
     guarantorAttached: false,
     aiAssessmentFactors: [
       "7 of 12 installments cleared on time across 12 participating lenders.",
-      "Remaining principal balance: ৳50,000.00. Next due date: 2026-12-18.",
+      "Next installment (৳11,400.00) due 2026-12-18.",
     ],
     createdAt: "2026-05-01",
     nextDueDate: "2026-12-18",
     installmentsPaid: 7,
-  },
+  }),
 ];

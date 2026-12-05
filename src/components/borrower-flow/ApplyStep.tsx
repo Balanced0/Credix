@@ -2,13 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { formatBDT, formatBDTScaleHelper } from "@/lib/format-bdt";
+import { calculateLoanBreakdown } from "@/lib/loan-math";
 import { DEMO_FINANCIAL_ASSESSMENT } from "@/mock";
-import { AlertTriangleIcon, CheckCircleIcon, ShieldCheckIcon } from "../Icons";
+import { AlertTriangleIcon, CheckCircleIcon, InfoIcon } from "../Icons";
 
 export interface LoanApplicationDraft {
   principalBDT: number;
   purpose: string;
   tenureMonths: 3 | 6 | 9 | 12;
+  interestRatePct: number;
   guarantorEnabled: boolean;
   guarantorName: string;
   guarantorRelation: string;
@@ -23,6 +25,15 @@ interface ApplyStepProps {
 
 const TENURE_OPTIONS: Array<3 | 6 | 9 | 12> = [3, 6, 9, 12];
 
+function maxPrincipalFor(
+  monthlyCapacity: number,
+  annualRatePct: number,
+  months: number
+): number {
+  const multiplier = 1 + (annualRatePct / 100) * (months / 12);
+  return Math.floor((monthlyCapacity * months) / multiplier / 500) * 500;
+}
+
 export function ApplyStep({
   draft,
   onChangeDraft,
@@ -33,21 +44,30 @@ export function ApplyStep({
   const [formError, setFormError] = useState<string | null>(null);
 
   const monthlyCapacity = DEMO_FINANCIAL_ASSESSMENT.availableRepaymentCapacityBDT;
-  const maxPrincipalForTenure =
-    Math.floor((monthlyCapacity * draft.tenureMonths) / 1.02 / 500) * 500;
+  const recommendedRate = DEMO_FINANCIAL_ASSESSMENT.recommendedInterestRatePct;
+  const maxPrincipalForTenure = maxPrincipalFor(
+    monthlyCapacity,
+    recommendedRate,
+    draft.tenureMonths
+  );
 
   const parsedPrincipal = Number(amountText.replace(/,/g, "").trim());
-  const validPrincipal = Number.isFinite(parsedPrincipal) && parsedPrincipal > 0 ? parsedPrincipal : 0;
-  const platformFeeBDT = Math.round(validPrincipal * 0.02 * 100) / 100;
-  const totalRepayableBDT = Math.round((validPrincipal + platformFeeBDT) * 100) / 100;
-  const monthlyInstallmentBDT =
-    Math.round((totalRepayableBDT / draft.tenureMonths) * 100) / 100;
+  const validPrincipal =
+    Number.isFinite(parsedPrincipal) && parsedPrincipal > 0
+      ? parsedPrincipal
+      : 0;
+
+  const breakdown = calculateLoanBreakdown(
+    validPrincipal,
+    recommendedRate,
+    draft.tenureMonths
+  );
 
   const capacitySharePct =
     monthlyCapacity > 0
-      ? Math.round((monthlyInstallmentBDT / monthlyCapacity) * 100)
+      ? Math.round((breakdown.monthlyInstallmentBDT / monthlyCapacity) * 100)
       : 0;
-  const exceedsCapacity = monthlyInstallmentBDT > monthlyCapacity;
+  const exceedsCapacity = breakdown.monthlyInstallmentBDT > monthlyCapacity;
   const scaleHelper = formatBDTScaleHelper(validPrincipal);
 
   const handleAmountChange = (raw: string) => {
@@ -61,7 +81,7 @@ export function ApplyStep({
 
   const handleTenureSelect = (months: 3 | 6 | 9 | 12) => {
     setFormError(null);
-    const nextMax = Math.floor((monthlyCapacity * months) / 1.02 / 500) * 500;
+    const nextMax = maxPrincipalFor(monthlyCapacity, recommendedRate, months);
     const clamped =
       draft.principalBDT > nextMax ? nextMax : draft.principalBDT;
     setAmountText(String(clamped));
@@ -89,13 +109,16 @@ export function ApplyStep({
       return;
     }
     if (draft.guarantorEnabled && !draft.guarantorName.trim()) {
-      setFormError("Enter your guarantor's full name or turn off the guarantor option.");
+      setFormError(
+        "Enter your guarantor's full name or turn off the guarantor option."
+      );
       return;
     }
 
     setFormError(null);
     onSubmit({
       ...draft,
+      interestRatePct: recommendedRate,
       principalBDT: Math.round(parsedPrincipal),
       purpose: draft.purpose.trim(),
     });
@@ -121,14 +144,71 @@ export function ApplyStep({
           className="section-heading"
           style={{ color: "var(--ink-primary)" }}
         >
-          Step 3: Loan Request &amp; Qard Hasan Installment Preview
+          Step 3: Loan Request &amp; Simple-Interest Installment Preview
         </h2>
         <p className="text-sm max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
-          Configure your requested principal, tenure, and optional guarantor. Loan amount is capped so monthly installments stay within your {formatBDT(monthlyCapacity)} assessed capacity.
+          Configure your principal, tenure, and optional guarantor. Loan amount is capped so monthly installments stay within your {formatBDT(monthlyCapacity)} assessed capacity.
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* AI Risk-Based Interest Rate Recommendation */}
+      <div
+        className="border p-4 space-y-3"
+        style={{
+          backgroundColor: "var(--bg-subtle)",
+          borderColor: "var(--border-default)",
+          borderRadius: "var(--radius-md)",
+        }}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-xs font-medium" style={{ color: "var(--ink-muted)" }}>
+              AI-recommended risk-based annual interest rate ({DEMO_FINANCIAL_ASSESSMENT.riskRateRangeLabel})
+            </p>
+            <p className="text-lg font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
+              {recommendedRate}% / year (simple interest)
+            </p>
+          </div>
+          <span
+            className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium"
+            style={{
+              backgroundColor: "var(--status-info-tint)",
+              color: "var(--status-info-ink)",
+              borderRadius: "var(--radius-xs)",
+            }}
+          >
+            <InfoIcon className="h-3.5 w-3.5" />
+            Demo data
+          </span>
+        </div>
+
+        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          {DEMO_FINANCIAL_ASSESSMENT.rateFactors.map((factor) => (
+            <li
+              key={factor.id}
+              className="flex items-start justify-between gap-2 p-2.5 border"
+              style={{
+                backgroundColor: "var(--bg-surface)",
+                borderColor: "var(--border-subtle)",
+                borderRadius: "var(--radius-xs)",
+              }}
+            >
+              <span style={{ color: "var(--ink-secondary)" }}>{factor.label}</span>
+              <span
+                className="font-mono-code font-semibold shrink-0"
+                style={{ color: "var(--ink-primary)" }}
+              >
+                {factor.impact}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <form
+        onSubmit={handleSubmit}
+        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
+      >
         {/* Form Controls */}
         <div className="lg:col-span-7 space-y-5">
           {/* Amount Input */}
@@ -291,7 +371,7 @@ export function ApplyStep({
             >
               <span className="space-y-0.5">
                 <span className="block text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
-                  Add optional guarantor (Kafalah)
+                  Add optional Guarantor
                 </span>
                 <span className="block text-xs" style={{ color: "var(--ink-secondary)" }}>
                   Guarantors complete identity verification and sign recorded consent.
@@ -413,7 +493,7 @@ export function ApplyStep({
           </div>
         </div>
 
-        {/* Live Qard Hasan Installment Breakdown */}
+        {/* Live Simple-Interest Installment Breakdown */}
         <aside
           aria-label="Live installment breakdown"
           className="lg:col-span-5 border p-5 space-y-4"
@@ -423,12 +503,15 @@ export function ApplyStep({
             borderRadius: "var(--radius-md)",
           }}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b"
+            style={{ borderColor: "var(--border-subtle)" }}
+          >
             <h3 className="text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
               Installment breakdown
             </h3>
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium border"
+              className="inline-flex items-center px-2 py-0.5 text-xs font-medium border"
               style={{
                 backgroundColor: "var(--navy-tint)",
                 color: "var(--navy-ink)",
@@ -436,8 +519,7 @@ export function ApplyStep({
                 borderRadius: "var(--radius-xs)",
               }}
             >
-              <ShieldCheckIcon className="h-3.5 w-3.5" />
-              Qard Hasan (0% interest)
+              {recommendedRate}% / yr simple interest
             </span>
           </div>
 
@@ -448,33 +530,60 @@ export function ApplyStep({
                 {formatBDT(validPrincipal, { decimals: 2 })}
               </dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt style={{ color: "var(--ink-secondary)" }}>Interest rate (Qard Hasan)</dt>
-              <dd className="font-medium tabular-nums" style={{ color: "var(--status-success)" }}>
-                {formatBDT(0, { decimals: 2 })} (0%)
-              </dd>
-            </div>
-            <div className="py-2.5 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt style={{ color: "var(--ink-secondary)" }}>Platform fee (2% Ujrah)</dt>
+            <div
+              className="py-2.5 flex items-center justify-between gap-4"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <dt style={{ color: "var(--ink-secondary)" }}>
+                Simple interest ({recommendedRate}%/yr × {draft.tenureMonths} mo)
+              </dt>
               <dd className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
-                {formatBDT(platformFeeBDT, { decimals: 2 })}
+                {formatBDT(breakdown.interestBDT, { decimals: 2 })}
               </dd>
             </div>
-            <div className="py-2.5 flex items-center justify-between gap-4 font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
-              <dt style={{ color: "var(--ink-primary)" }}>Total repayable</dt>
+            <div
+              className="py-2.5 flex items-center justify-between gap-4 font-semibold"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
+              <dt style={{ color: "var(--ink-primary)" }}>
+                Total repayment (principal + interest)
+              </dt>
               <dd className="tabular-nums" style={{ color: "var(--ink-primary)" }}>
-                {formatBDT(totalRepayableBDT, { decimals: 2 })}
+                {formatBDT(breakdown.totalRepaymentBDT, { decimals: 2 })}
               </dd>
             </div>
-            <div className="py-3 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
+            <div
+              className="py-3 flex items-center justify-between gap-4"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               <dt className="font-semibold" style={{ color: "var(--ink-primary)" }}>
                 Monthly installment ({draft.tenureMonths} mo)
               </dt>
               <dd className="text-lg font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
-                {formatBDT(monthlyInstallmentBDT, { decimals: 2 })}
+                {formatBDT(breakdown.monthlyInstallmentBDT, { decimals: 2 })}
               </dd>
             </div>
           </dl>
+
+          {/* Separate 2% Platform Fee Line */}
+          <div
+            className="p-3 border space-y-1 text-xs"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-default)",
+              borderRadius: "var(--radius-sm)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-2 font-semibold" style={{ color: "var(--ink-primary)" }}>
+              <span>Platform fee (2%, separate line)</span>
+              <span className="tabular-nums">
+                {formatBDT(breakdown.platformFeeBDT, { decimals: 2 })}
+              </span>
+            </div>
+            <p style={{ color: "var(--ink-secondary)" }}>
+              Charged separately for Credix platform servicing and not added to monthly installments.
+            </p>
+          </div>
 
           <div
             className="flex items-start gap-2 p-3 text-xs border"

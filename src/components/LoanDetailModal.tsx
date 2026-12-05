@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatBDT, formatBDTScaleHelper } from "@/lib/format-bdt";
+import { calculateLenderExpectedReturn } from "@/lib/loan-math";
 import type { Borrower, LoanRequest } from "@/mock";
 import {
   AlertTriangleIcon,
@@ -19,6 +20,12 @@ interface LoanDetailModalProps {
   perLoanCapBDT: number;
   onClose: () => void;
   onCommitFunds: (loanId: string, amountBDT: number) => void;
+}
+
+function formatSmartBDT(value: number): string {
+  return Number.isInteger(value)
+    ? formatBDT(value, { decimals: 0 })
+    : formatBDT(value, { decimals: 2 });
 }
 
 export function LoanDetailModal({
@@ -45,7 +52,12 @@ export function LoanDetailModal({
     setReviewNote("");
     setReviewSubmitted(false);
     const remaining = Math.max(0, loan.amountRequestedBDT - loan.amountFundedBDT);
-    const defaultAmount = Math.min(5000, remaining, availableBalanceBDT, perLoanCapBDT);
+    const defaultAmount = Math.min(
+      5000,
+      remaining,
+      availableBalanceBDT,
+      perLoanCapBDT
+    );
     setContributionInput(defaultAmount >= 1000 ? String(defaultAmount) : "1000");
 
     closeButtonRef.current?.focus();
@@ -61,10 +73,25 @@ export function LoanDetailModal({
 
   if (!loan || !borrower) return null;
 
-  const remainingToFund = Math.max(0, loan.amountRequestedBDT - loan.amountFundedBDT);
+  const remainingToFund = Math.max(
+    0,
+    loan.amountRequestedBDT - loan.amountFundedBDT
+  );
   const parsedAmount = Number(contributionInput.replace(/,/g, "").trim());
-  const scaleHelper = Number.isFinite(parsedAmount) ? formatBDTScaleHelper(parsedAmount) : null;
-  const maxAllowedForLoan = Math.min(remainingToFund, availableBalanceBDT, perLoanCapBDT);
+  const validAmount =
+    Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : 0;
+  const scaleHelper = formatBDTScaleHelper(validAmount);
+  const maxAllowedForLoan = Math.min(
+    remainingToFund,
+    availableBalanceBDT,
+    perLoanCapBDT
+  );
+
+  const lenderPreview = calculateLenderExpectedReturn(
+    validAmount,
+    loan.interestRate,
+    loan.termMonths
+  );
 
   const handleFundSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -156,11 +183,16 @@ export function LoanDetailModal({
               <LoanStatusTag status={loan.status} />
               <KycStatusTag status={borrower.kycStatus} />
             </div>
-            <h2 id="loan-modal-title" className="text-lg font-semibold" style={{ color: "var(--ink-primary)" }}>
+            <h2
+              id="loan-modal-title"
+              className="text-lg font-semibold"
+              style={{ color: "var(--ink-primary)" }}
+            >
               {borrower.businessName} ({borrower.name})
             </h2>
             <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
-              {borrower.businessType} · {borrower.areaLabel} · {borrower.yearsOperating} years operating
+              {borrower.businessType} · {borrower.areaLabel} ·{" "}
+              {borrower.yearsOperating} years operating
             </p>
           </div>
 
@@ -187,12 +219,15 @@ export function LoanDetailModal({
             <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
               {loan.purposeTitle}
             </h3>
-            <p className="text-sm leading-relaxed max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
+            <p
+              className="text-sm leading-relaxed max-w-[65ch]"
+              style={{ color: "var(--ink-secondary)" }}
+            >
               {loan.purposeDetails}
             </p>
 
             <div
-              className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 border"
+              className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 border"
               style={{
                 backgroundColor: "var(--bg-subtle)",
                 borderColor: "var(--border-subtle)",
@@ -209,9 +244,25 @@ export function LoanDetailModal({
               </div>
               <div>
                 <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                  Funded so far
+                  Interest rate / term
                 </p>
                 <p className="text-base font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
+                  {loan.interestRate}%/yr · {loan.termMonths} mo
+                </p>
+              </div>
+              <div>
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Total expected interest
+                </p>
+                <p className="text-base font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                  {formatBDT(loan.totalInterestBDT, { decimals: 2 })}
+                </p>
+              </div>
+              <div>
+                <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Funded so far
+                </p>
+                <p className="text-sm font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
                   {formatBDT(loan.amountFundedBDT)} ({loan.lenderCount} lenders)
                 </p>
               </div>
@@ -219,15 +270,15 @@ export function LoanDetailModal({
                 <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
                   Monthly installment
                 </p>
-                <p className="text-base font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                <p className="text-sm font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
                   {formatBDT(loan.monthlyInstallmentBDT, { decimals: 2 })}
                 </p>
               </div>
               <div>
                 <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                  2% Ujrah fee
+                  Separate 2% platform fee
                 </p>
-                <p className="text-base font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                <p className="text-sm font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
                   {formatBDT(loan.platformFeeBDT, { decimals: 2 })}
                 </p>
               </div>
@@ -243,7 +294,7 @@ export function LoanDetailModal({
                   borderRadius: "var(--radius-xs)",
                 }}
               >
-                Structure: {loan.structureLabel} · {loan.termMonths} months
+                Simple interest: {loan.interestRate}%/yr · {loan.termMonths} months
               </span>
               {borrower.hasGuarantor ? (
                 <span
@@ -274,7 +325,7 @@ export function LoanDetailModal({
             </div>
           </section>
 
-          {/* Consented Financial Assessment (Passbook 2-column audit strip) */}
+          {/* Consented Financial Assessment */}
           <section
             aria-label="Consented borrower financial assessment"
             className="border p-4 space-y-3"
@@ -308,19 +359,28 @@ export function LoanDetailModal({
                   {formatBDT(assessment.consentedMonthlyIncomeBDT, { decimals: 2 })}
                 </dd>
               </div>
-              <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="py-2 flex items-center justify-between gap-4"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
                 <dt style={{ color: "var(--ink-secondary)" }}>Estimated monthly expenses</dt>
                 <dd className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
                   -{formatBDT(assessment.estimatedMonthlyExpensesBDT, { decimals: 2 })}
                 </dd>
               </div>
-              <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="py-2 flex items-center justify-between gap-4"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
                 <dt style={{ color: "var(--ink-secondary)" }}>Existing financial obligations</dt>
                 <dd className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
                   -{formatBDT(assessment.existingMonthlyObligationsBDT, { decimals: 2 })}
                 </dd>
               </div>
-              <div className="py-2 flex items-center justify-between gap-4 font-semibold" style={{ borderColor: "var(--border-subtle)" }}>
+              <div
+                className="py-2 flex items-center justify-between gap-4 font-semibold"
+                style={{ borderColor: "var(--border-subtle)" }}
+              >
                 <dt style={{ color: "var(--ink-primary)" }}>Available monthly repayment capacity</dt>
                 <dd className="tabular-nums" style={{ color: "var(--brand-text)" }}>
                   {formatBDT(assessment.availableRepaymentCapacityBDT, { decimals: 2 })}
@@ -355,10 +415,15 @@ export function LoanDetailModal({
                   borderRadius: "var(--radius-sm)",
                 }}
               >
-                {reviewOpen ? "Hide review form" : "Flag discrepancy or request human review"}
+                {reviewOpen
+                  ? "Hide review form"
+                  : "Flag discrepancy or request human review"}
               </button>
               {reviewSubmitted && (
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium" style={{ color: "var(--status-success)" }}>
+                <span
+                  className="inline-flex items-center gap-1.5 text-xs font-medium"
+                  style={{ color: "var(--status-success)" }}
+                >
                   <CheckCircleIcon />
                   Review note logged for administrator queue.
                 </span>
@@ -367,7 +432,11 @@ export function LoanDetailModal({
 
             {reviewOpen && (
               <form onSubmit={handleReviewSubmit} className="pt-2 space-y-2">
-                <label htmlFor="review-note-input" className="block text-xs font-medium" style={{ color: "var(--ink-primary)" }}>
+                <label
+                  htmlFor="review-note-input"
+                  className="block text-xs font-medium"
+                  style={{ color: "var(--ink-primary)" }}
+                >
                   Describe inaccurate figure or document concern
                 </label>
                 <textarea
@@ -399,7 +468,7 @@ export function LoanDetailModal({
             )}
           </section>
 
-          {/* Fractional Contribution Form (only when funding_open and remaining > 0) */}
+          {/* Fractional Contribution Form */}
           {loan.status === "funding_open" && remainingToFund > 0 ? (
             <form
               onSubmit={handleFundSubmit}
@@ -410,16 +479,14 @@ export function LoanDetailModal({
                 borderRadius: "var(--radius-md)",
               }}
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h3 className="text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
-                    Commit fractional contribution (simulated)
-                  </h3>
-                  <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-                    Remaining to complete loan: {formatBDT(remainingToFund)} · Your Trust Level 3 limit:{" "}
-                    {formatBDT(perLoanCapBDT)}
-                  </p>
-                </div>
+              <div>
+                <h3 className="text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
+                  Commit fractional contribution (simulated)
+                </h3>
+                <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
+                  Remaining to complete loan: {formatBDT(remainingToFund)} · Your Trust Level 3 limit:{" "}
+                  {formatBDT(perLoanCapBDT)}
+                </p>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -497,16 +564,36 @@ export function LoanDetailModal({
                     }}
                   />
                 </div>
-                {scaleHelper && (
+                {scaleHelper ? (
                   <p id="commit-amount-help" className="text-xs" style={{ color: "var(--ink-secondary)" }}>
                     {scaleHelper}
                   </p>
-                )}
-                {!scaleHelper && (
+                ) : (
                   <p id="commit-amount-help" className="text-xs" style={{ color: "var(--ink-muted)" }}>
                     Minimum ৳1,000. Available simulated balance: {formatBDT(availableBalanceBDT)}.
                   </p>
                 )}
+              </div>
+
+              {/* Expected Return Preview */}
+              <div
+                className="p-3.5 border space-y-1.5"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--brand-primary)",
+                  borderRadius: "var(--radius-sm)",
+                }}
+              >
+                <p className="text-sm font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                  You lend {formatSmartBDT(lenderPreview.contributionBDT)} → expected back{" "}
+                  <span style={{ color: "var(--brand-text)" }}>
+                    {formatSmartBDT(lenderPreview.expectedTotalBackBDT)}
+                  </span>{" "}
+                  ({formatSmartBDT(lenderPreview.expectedInterestBDT)} interest)
+                </p>
+                <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
+                  At {loan.interestRate}%/yr simple interest over {loan.termMonths} months. Returns are estimates and are not guaranteed; borrower default can reduce or eliminate principal and interest recovery.
+                </p>
               </div>
 
               {formError && (
@@ -544,7 +631,7 @@ export function LoanDetailModal({
 
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs max-w-sm" style={{ color: "var(--ink-muted)" }}>
-                  Diversification reduces single-borrower exposure, not loss risk. Past repayments do not guarantee future repayment.
+                  Diversification reduces single-borrower exposure, not loss risk.
                 </p>
                 <button
                   type="submit"
@@ -555,7 +642,7 @@ export function LoanDetailModal({
                     borderRadius: "var(--radius-sm)",
                   }}
                 >
-                  Commit {Number.isFinite(parsedAmount) && parsedAmount > 0 ? formatBDT(parsedAmount) : "funds"}
+                  Commit {validAmount > 0 ? formatBDT(validAmount) : "funds"}
                 </button>
               </div>
             </form>

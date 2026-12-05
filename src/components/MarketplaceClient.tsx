@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatBDT } from "@/lib/format-bdt";
+import { calculateLenderExpectedReturn } from "@/lib/loan-math";
 import {
   MOCK_BORROWERS,
   MOCK_LENDER_PROFILE,
   MOCK_LOAN_REQUESTS,
+  type LenderCommitment,
   type LoanRequest,
   type LoanStatus,
 } from "@/mock";
 import {
   AlertTriangleIcon,
+  InfoIcon,
   SearchIcon,
   ShieldCheckIcon,
 } from "./Icons";
@@ -27,9 +30,10 @@ export function MarketplaceClient() {
   const [availableBalance, setAvailableBalance] = useState(
     MOCK_LENDER_PROFILE.availableBalanceBDT
   );
-  const [activeCommitted, setActiveCommitted] = useState(
-    MOCK_LENDER_PROFILE.activeCommittedBDT
+  const [commitments, setCommitments] = useState<LenderCommitment[]>(
+    MOCK_LENDER_PROFILE.initialCommitments
   );
+  const [diversifyBudget, setDiversifyBudget] = useState<number>(20_000);
   const [searchQuery, setSearchQuery] = useState("");
   const [regionFilter, setRegionFilter] = useState<RegionFilter>("all");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -40,6 +44,10 @@ export function MarketplaceClient() {
     return new Map(MOCK_BORROWERS.map((b) => [b.id, b]));
   }, []);
 
+  const loansById = useMemo(() => {
+    return new Map(loans.map((l) => [l.id, l]));
+  }, [loans]);
+
   const featuredExampleLoan = useMemo(() => {
     return loans.find((l) => l.id === "CRX-2026-0401") ?? loans[0];
   }, [loans]);
@@ -47,6 +55,123 @@ export function MarketplaceClient() {
   const featuredBorrower = featuredExampleLoan
     ? borrowersById.get(featuredExampleLoan.borrowerId) ?? null
     : null;
+
+  const portfolioSummary = useMemo(() => {
+    let totalCommitted = 0;
+    let totalEarned = 0;
+    let totalExpectedBack = 0;
+
+    const rows = commitments
+      .map((entry) => {
+        const loan = loansById.get(entry.loanId);
+        if (!loan) return null;
+        const borrower = borrowersById.get(loan.borrowerId);
+        const calc = calculateLenderExpectedReturn(
+          entry.committedBDT,
+          loan.interestRate,
+          loan.termMonths
+        );
+        const ownershipPct =
+          loan.amountRequestedBDT > 0
+            ? (entry.committedBDT / loan.amountRequestedBDT) * 100
+            : 0;
+
+        totalCommitted += entry.committedBDT;
+        totalEarned += entry.interestEarnedToDateBDT;
+        totalExpectedBack += calc.expectedTotalBackBDT;
+
+        return {
+          loan,
+          borrowerName: borrower?.name ?? loan.borrowerId,
+          businessName: borrower?.businessName ?? "",
+          committedBDT: entry.committedBDT,
+          ownershipPct,
+          interestEarnedBDT: entry.interestEarnedToDateBDT,
+          expectedInterestBDT: calc.expectedInterestBDT,
+          expectedTotalBackBDT: calc.expectedTotalBackBDT,
+        };
+      })
+      .filter((r): r is NonNullable<typeof r> => r !== null);
+
+    return {
+      rows,
+      totalCommitted: Math.round(totalCommitted * 100) / 100,
+      totalEarned: Math.round(totalEarned * 100) / 100,
+      totalExpectedBack: Math.round(totalExpectedBack * 100) / 100,
+    };
+  }, [commitments, loansById, borrowersById]);
+
+  const autoDiversifyPreview = useMemo(() => {
+    const openLoans = loans.filter(
+      (l) => l.status === "funding_open" && l.amountRequestedBDT - l.amountFundedBDT >= 1000
+    );
+    let remainingBudget = Math.min(diversifyBudget, availableBalance);
+    const slices: Array<{
+      loan: LoanRequest;
+      borrowerName: string;
+      allocationBDT: number;
+      expectedInterestBDT: number;
+      expectedTotalBackBDT: number;
+    }> = [];
+
+    if (openLoans.length > 0 && remainingBudget >= 1000) {
+      const targetSlice = Math.max(
+        1000,
+        Math.min(
+          MOCK_LENDER_PROFILE.perLoanLimitBDT,
+          Math.floor(remainingBudget / Math.min(openLoans.length, 5) / 500) * 500
+        )
+      );
+
+      for (const loan of openLoans) {
+        if (remainingBudget < 1000) break;
+        const room = loan.amountRequestedBDT - loan.amountFundedBDT;
+        const allocationBDT = Math.min(
+          targetSlice,
+          room,
+          remainingBudget,
+          MOCK_LENDER_PROFILE.perLoanLimitBDT
+        );
+        if (allocationBDT < 1000) continue;
+
+        const ret = calculateLenderExpectedReturn(
+          allocationBDT,
+          loan.interestRate,
+          loan.termMonths
+        );
+        const borrower = borrowersById.get(loan.borrowerId);
+        slices.push({
+          loan,
+          borrowerName: borrower?.name ?? loan.borrowerId,
+          allocationBDT,
+          expectedInterestBDT: ret.expectedInterestBDT,
+          expectedTotalBackBDT: ret.expectedTotalBackBDT,
+        });
+        remainingBudget -= allocationBDT;
+      }
+    }
+
+    const totalAllocated = slices.reduce((s, x) => s + x.allocationBDT, 0);
+    const totalExpectedInterest =
+      Math.round(slices.reduce((s, x) => s + x.expectedInterestBDT, 0) * 100) / 100;
+    const totalExpectedBack =
+      Math.round((totalAllocated + totalExpectedInterest) * 100) / 100;
+    const blendedAnnualRate =
+      totalAllocated > 0
+        ? slices.reduce(
+            (s, x) => s + x.allocationBDT * x.loan.interestRate,
+            0
+          ) / totalAllocated
+        : 0;
+
+    return {
+      slices,
+      totalAllocated,
+      totalExpectedInterest,
+      totalExpectedBack,
+      blendedAnnualRate,
+    };
+  }, [loans, borrowersById, diversifyBudget, availableBalance]);
 
   const filteredLoans = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -98,7 +223,20 @@ export function MarketplaceClient() {
       })
     );
     setAvailableBalance((prev) => Math.max(0, prev - amountBDT));
-    setActiveCommitted((prev) => prev + amountBDT);
+    setCommitments((prev) => {
+      const existing = prev.find((c) => c.loanId === loanId);
+      if (existing) {
+        return prev.map((c) =>
+          c.loanId === loanId
+            ? { ...c, committedBDT: c.committedBDT + amountBDT }
+            : c
+        );
+      }
+      return [
+        ...prev,
+        { loanId, committedBDT: amountBDT, interestEarnedToDateBDT: 0 },
+      ];
+    });
   };
 
   const resetFilters = () => {
@@ -117,14 +255,14 @@ export function MarketplaceClient() {
 
   return (
     <div className="space-y-12">
-      {/* Asymmetric Opening: Left Narrative + Right Worked Passbook Example */}
+      {/* Asymmetric Opening: Lender Flow Intro + Worked Example */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-5">
           <h1 className="display-headline" style={{ color: "var(--ink-primary)" }}>
-            Direct financing for Bangladeshi small businesses, funded in verifiable fractions.
+            Lender Marketplace &amp; Fractional Portfolio
           </h1>
           <p className="text-base sm:text-lg max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
-            Credix connects verified small-business owners across Dhaka and district towns with everyday individual lenders. Borrowers share consented cash-flow records instead of formal collateral, and lenders commit from ৳1,000 per request.
+            Review verified small-business loan requests across Dhaka and district towns, inspect consented cash-flow capacity, and earn simple interest on fractional commitments from ৳1,000.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -169,7 +307,7 @@ export function MarketplaceClient() {
         {/* Worked Ledger Example Card */}
         {featuredExampleLoan && featuredBorrower && (
           <aside
-            aria-label="Sample loan ledger breakdown"
+            aria-label="Sample loan return breakdown"
             className="lg:col-span-5 border p-5 space-y-4"
             style={{
               backgroundColor: "var(--bg-surface)",
@@ -177,7 +315,10 @@ export function MarketplaceClient() {
               borderRadius: "var(--radius-md)",
             }}
           >
-            <div className="flex items-center justify-between gap-2 pb-3 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+            <div
+              className="flex items-center justify-between gap-2 pb-3 border-b"
+              style={{ borderColor: "var(--border-subtle)" }}
+            >
               <div>
                 <p className="text-xs font-medium" style={{ color: "var(--ink-muted)" }}>
                   Active marketplace example
@@ -206,20 +347,20 @@ export function MarketplaceClient() {
                 </dd>
               </div>
               <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-                <dt style={{ color: "var(--ink-secondary)" }}>Funded ({featuredExampleLoan.lenderCount} lenders)</dt>
+                <dt style={{ color: "var(--ink-secondary)" }}>Interest rate / term</dt>
                 <dd className="font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
-                  {formatBDT(featuredExampleLoan.amountFundedBDT)}
+                  {featuredExampleLoan.interestRate}%/yr · {featuredExampleLoan.termMonths} mo
                 </dd>
               </div>
               <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-                <dt style={{ color: "var(--ink-secondary)" }}>Monthly installment ({featuredExampleLoan.termMonths} mo)</dt>
-                <dd className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
-                  {formatBDT(featuredExampleLoan.monthlyInstallmentBDT, { decimals: 2 })}
+                <dt style={{ color: "var(--ink-secondary)" }}>If you lend ৳5,000</dt>
+                <dd className="font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                  Expected back ৳5,300 (৳300 interest)
                 </dd>
               </div>
               <div className="py-2 flex items-center justify-between gap-4" style={{ borderColor: "var(--border-subtle)" }}>
-                <dt style={{ color: "var(--ink-secondary)" }}>Platform fee (2% Ujrah)</dt>
-                <dd className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                <dt style={{ color: "var(--ink-secondary)" }}>Separate 2% platform fee</dt>
+                <dd className="font-medium tabular-nums" style={{ color: "var(--ink-secondary)" }}>
                   {formatBDT(featuredExampleLoan.platformFeeBDT, { decimals: 2 })}
                 </dd>
               </div>
@@ -242,23 +383,26 @@ export function MarketplaceClient() {
         )}
       </section>
 
-      {/* Simulated Lender Passbook Strip */}
+      {/* Lender Dashboard Strip + Commitments Ownership Table */}
       <section
         aria-label="Simulated lender portfolio summary"
-        className="border p-4 sm:p-5"
+        className="border p-4 sm:p-6 space-y-6"
         style={{
           backgroundColor: "var(--bg-surface)",
           borderColor: "var(--border-default)",
           borderRadius: "var(--radius-md)",
         }}
       >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b" style={{ borderColor: "var(--border-subtle)" }}>
+        <div
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b"
+          style={{ borderColor: "var(--border-subtle)" }}
+        >
           <div>
-            <h2 className="text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
-              {MOCK_LENDER_PROFILE.name}
+            <h2 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+              Lender Dashboard: {MOCK_LENDER_PROFILE.name}
             </h2>
             <p className="text-xs" style={{ color: "var(--ink-secondary)" }}>
-              Voluntary Trust Level {MOCK_LENDER_PROFILE.trustLevel}: maximum {formatBDT(MOCK_LENDER_PROFILE.perLoanLimitBDT)} per borrower request
+              Voluntary Trust Level {MOCK_LENDER_PROFILE.trustLevel}: maximum {formatBDT(MOCK_LENDER_PROFILE.perLoanLimitBDT)} per loan · Expected returns are estimates and not guaranteed.
             </p>
           </div>
           <span
@@ -270,11 +414,12 @@ export function MarketplaceClient() {
               borderRadius: "var(--radius-xs)",
             }}
           >
-            Trust Ladder Level {MOCK_LENDER_PROFILE.trustLevel}
+            Trust Ladder Level {MOCK_LENDER_PROFILE.trustLevel} · Demo data
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-4">
+        {/* 4 Portfolio KPIs */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
               Available balance
@@ -285,18 +430,267 @@ export function MarketplaceClient() {
           </div>
           <div>
             <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-              Active committed capital
+              Active committed principal
             </p>
-            <p className="kpi-lg" style={{ color: "var(--brand-text)" }}>
-              {formatBDT(activeCommitted)}
+            <p className="kpi-lg" style={{ color: "var(--ink-primary)" }}>
+              {formatBDT(portfolioSummary.totalCommitted)}
             </p>
           </div>
           <div>
             <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-              Repayments received (simulated)
+              Interest earned to date (demo)
             </p>
-            <p className="kpi-lg" style={{ color: "var(--ink-primary)" }}>
-              {formatBDT(MOCK_LENDER_PROFILE.repaymentsReceivedBDT)}
+            <p className="kpi-lg" style={{ color: "var(--brand-text)" }}>
+              {formatBDT(portfolioSummary.totalEarned, { decimals: 2 })}
+            </p>
+          </div>
+          <div>
+            <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+              Expected total returns (not guaranteed)
+            </p>
+            <p className="kpi-lg" style={{ color: "var(--brand-text)" }}>
+              {formatBDT(portfolioSummary.totalExpectedBack, { decimals: 2 })}
+            </p>
+          </div>
+        </div>
+
+        {/* Commitments & Proportional Ownership % Table */}
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold" style={{ color: "var(--ink-primary)" }}>
+              Active loan commitments &amp; proportional ownership
+            </h3>
+            <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
+              Demo data
+            </span>
+          </div>
+
+          <div
+            className="hidden md:block overflow-x-auto border"
+            style={{
+              borderColor: "var(--border-subtle)",
+              borderRadius: "var(--radius-sm)",
+            }}
+          >
+            <table className="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr
+                  className="border-b text-xs font-medium"
+                  style={{
+                    backgroundColor: "var(--bg-subtle)",
+                    color: "var(--ink-secondary)",
+                    borderColor: "var(--border-subtle)",
+                  }}
+                >
+                  <th scope="col" className="py-2.5 px-3">Loan</th>
+                  <th scope="col" className="py-2.5 px-3">Borrower</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">Committed</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">Ownership %</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">Rate / term</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">Interest earned</th>
+                  <th scope="col" className="py-2.5 px-3 text-right">Expected back</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
+                {portfolioSummary.rows.map((row) => (
+                  <tr key={row.loan.id}>
+                    <td className="py-2.5 px-3 font-mono-code text-xs" style={{ color: "var(--ink-primary)" }}>
+                      {row.loan.id}
+                    </td>
+                    <td className="py-2.5 px-3">
+                      <span className="font-medium block" style={{ color: "var(--ink-primary)" }}>
+                        {row.borrowerName}
+                      </span>
+                      <span className="text-xs" style={{ color: "var(--ink-secondary)" }}>
+                        {row.businessName}
+                      </span>
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                      {formatBDT(row.committedBDT)}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-semibold tabular-nums" style={{ color: "var(--navy-primary)" }}>
+                      {row.ownershipPct.toFixed(1)}%
+                    </td>
+                    <td className="py-2.5 px-3 text-right tabular-nums text-xs" style={{ color: "var(--ink-secondary)" }}>
+                      {row.loan.interestRate}%/yr · {row.loan.termMonths}m
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-medium tabular-nums" style={{ color: "var(--brand-text)" }}>
+                      {formatBDT(row.interestEarnedBDT, { decimals: 2 })}
+                    </td>
+                    <td className="py-2.5 px-3 text-right font-semibold tabular-nums" style={{ color: "var(--ink-primary)" }}>
+                      {formatBDT(row.expectedTotalBackBDT, { decimals: 2 })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Portfolio Cards */}
+          <div className="md:hidden space-y-2.5">
+            {portfolioSummary.rows.map((row) => (
+              <div
+                key={row.loan.id}
+                className="p-3.5 border space-y-1.5 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  borderColor: "var(--border-subtle)",
+                  borderRadius: "var(--radius-sm)",
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono-code text-xs" style={{ color: "var(--ink-secondary)" }}>
+                    {row.loan.id}
+                  </span>
+                  <span className="text-xs font-semibold tabular-nums" style={{ color: "var(--navy-primary)" }}>
+                    {row.ownershipPct.toFixed(1)}% share
+                  </span>
+                </div>
+                <p className="font-semibold" style={{ color: "var(--ink-primary)" }}>
+                  {row.borrowerName} · {row.loan.interestRate}%/yr ({row.loan.termMonths}m)
+                </p>
+                <div className="flex items-center justify-between text-xs tabular-nums" style={{ color: "var(--ink-secondary)" }}>
+                  <span>Lent {formatBDT(row.committedBDT)}</span>
+                  <span>Earned {formatBDT(row.interestEarnedBDT, { decimals: 2 })}</span>
+                  <span className="font-semibold" style={{ color: "var(--brand-text)" }}>
+                    Exp. {formatBDT(row.expectedTotalBackBDT, { decimals: 2 })}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Auto-Diversify Preview Panel */}
+      <section
+        aria-label="Auto-diversify blended expected return preview"
+        className="border p-5 sm:p-6 space-y-5"
+        style={{
+          backgroundColor: "var(--bg-surface)",
+          borderColor: "var(--border-default)",
+          borderRadius: "var(--radius-md)",
+        }}
+      >
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="section-heading" style={{ color: "var(--ink-primary)" }}>
+                Auto-diversify preview
+              </h2>
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium"
+                style={{
+                  backgroundColor: "var(--status-info-tint)",
+                  color: "var(--status-info-ink)",
+                  borderRadius: "var(--radius-xs)",
+                }}
+              >
+                <InfoIcon className="h-3.5 w-3.5" />
+                Demo data
+              </span>
+            </div>
+            <p className="text-sm max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
+              Preview spreading funds evenly across open loans (capped at {formatBDT(MOCK_LENDER_PROFILE.perLoanLimitBDT)} per borrower) and see the blended expected return.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[5_000, 10_000, 20_000, 30_000].map((budget) => {
+              const active = diversifyBudget === budget;
+              return (
+                <button
+                  key={budget}
+                  type="button"
+                  onClick={() => setDiversifyBudget(budget)}
+                  aria-pressed={active}
+                  className="inline-flex items-center min-h-[44px] px-3.5 text-xs font-medium tabular-nums border"
+                  style={{
+                    backgroundColor: active
+                      ? "var(--brand-tint)"
+                      : "var(--bg-subtle)",
+                    color: active ? "var(--brand-ink)" : "var(--ink-primary)",
+                    borderColor: active
+                      ? "var(--brand-primary)"
+                      : "var(--border-default)",
+                    borderRadius: "var(--radius-sm)",
+                  }}
+                >
+                  Allocate {formatBDT(budget)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {autoDiversifyPreview.slices.map((slice) => (
+              <div
+                key={slice.loan.id}
+                className="p-3 border flex items-center justify-between gap-3 text-sm"
+                style={{
+                  backgroundColor: "var(--bg-subtle)",
+                  borderColor: "var(--border-subtle)",
+                  borderRadius: "var(--radius-sm)",
+                }}
+              >
+                <div className="min-w-0">
+                  <p className="font-mono-code text-xs" style={{ color: "var(--ink-muted)" }}>
+                    {slice.loan.id} · {slice.loan.interestRate}%/yr ({slice.loan.termMonths}m)
+                  </p>
+                  <p className="font-medium truncate" style={{ color: "var(--ink-primary)" }}>
+                    {slice.borrowerName}
+                  </p>
+                </div>
+                <div className="text-right shrink-0 tabular-nums">
+                  <p className="font-semibold" style={{ color: "var(--ink-primary)" }}>
+                    {formatBDT(slice.allocationBDT)}
+                  </p>
+                  <p className="text-xs" style={{ color: "var(--brand-text)" }}>
+                    +{formatBDT(slice.expectedInterestBDT, { decimals: 2 })} int.
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div
+            className="lg:col-span-4 border p-4 space-y-3"
+            style={{
+              backgroundColor: "var(--navy-tint)",
+              borderColor: "var(--border-default)",
+              borderRadius: "var(--radius-sm)",
+            }}
+          >
+            <p className="text-xs font-medium" style={{ color: "var(--navy-ink)" }}>
+              Blended expected return ({autoDiversifyPreview.slices.length} loans)
+            </p>
+            <p className="kpi-lg" style={{ color: "var(--navy-ink)" }}>
+              {autoDiversifyPreview.blendedAnnualRate.toFixed(2)}% / yr
+            </p>
+            <dl className="divide-y text-xs" style={{ borderColor: "var(--border-subtle)", color: "var(--navy-ink)" }}>
+              <div className="py-1.5 flex items-center justify-between gap-2">
+                <dt>Total simulated allocation</dt>
+                <dd className="font-semibold tabular-nums">
+                  {formatBDT(autoDiversifyPreview.totalAllocated)}
+                </dd>
+              </div>
+              <div className="py-1.5 flex items-center justify-between gap-2">
+                <dt>Blended expected interest</dt>
+                <dd className="font-semibold tabular-nums">
+                  {formatBDT(autoDiversifyPreview.totalExpectedInterest, { decimals: 2 })}
+                </dd>
+              </div>
+              <div className="py-1.5 flex items-center justify-between gap-2">
+                <dt>Expected total back</dt>
+                <dd className="font-semibold tabular-nums">
+                  {formatBDT(autoDiversifyPreview.totalExpectedBack, { decimals: 2 })}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs" style={{ color: "var(--navy-ink)" }}>
+              Diversification reduces single-borrower concentration; returns are estimates and not guaranteed.
             </p>
           </div>
         </div>
@@ -310,7 +704,7 @@ export function MarketplaceClient() {
               Loan requests ({filteredLoans.length} of {loans.length})
             </h2>
             <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
-              Every open request includes consented cash-flow factors and separated 2% Ujrah fee calculations.
+              Every loan shows its risk-based annual simple interest rate, repayment term, and expected lender return.
             </p>
           </div>
 
@@ -354,7 +748,11 @@ export function MarketplaceClient() {
           }}
         >
           <div className="lg:col-span-6 space-y-1">
-            <label htmlFor="loan-search" className="block text-xs font-medium" style={{ color: "var(--ink-secondary)" }}>
+            <label
+              htmlFor="loan-search"
+              className="block text-xs font-medium"
+              style={{ color: "var(--ink-secondary)" }}
+            >
               Search borrower, business, district, or loan ID
             </label>
             <div className="relative">
@@ -380,7 +778,11 @@ export function MarketplaceClient() {
           </div>
 
           <div className="lg:col-span-3 space-y-1">
-            <label htmlFor="region-filter" className="block text-xs font-medium" style={{ color: "var(--ink-secondary)" }}>
+            <label
+              htmlFor="region-filter"
+              className="block text-xs font-medium"
+              style={{ color: "var(--ink-secondary)" }}
+            >
               Region
             </label>
             <select
@@ -402,7 +804,11 @@ export function MarketplaceClient() {
           </div>
 
           <div className="lg:col-span-3 space-y-1">
-            <label htmlFor="status-filter" className="block text-xs font-medium" style={{ color: "var(--ink-secondary)" }}>
+            <label
+              htmlFor="status-filter"
+              className="block text-xs font-medium"
+              style={{ color: "var(--ink-secondary)" }}
+            >
               Loan status
             </label>
             <select
@@ -427,7 +833,7 @@ export function MarketplaceClient() {
           </div>
         </div>
 
-        {/* Loading State (R-27) */}
+        {/* Loading State */}
         {viewState === "loading" && (
           <div
             role="status"
@@ -458,7 +864,7 @@ export function MarketplaceClient() {
           </div>
         )}
 
-        {/* Error State (R-27) */}
+        {/* Error State */}
         {viewState === "error" && (
           <div
             role="alert"
@@ -496,7 +902,7 @@ export function MarketplaceClient() {
           </div>
         )}
 
-        {/* Empty State (R-27) */}
+        {/* Empty State */}
         {viewState === "ready" && filteredLoans.length === 0 && (
           <div
             className="p-8 border text-center space-y-3"
@@ -527,7 +933,7 @@ export function MarketplaceClient() {
           </div>
         )}
 
-        {/* Loan Cards Grid (2-column on tablet/desktop, 1-column on mobile) */}
+        {/* Loan Cards Grid */}
         {viewState === "ready" && filteredLoans.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {filteredLoans.map((loan) => {
@@ -536,6 +942,11 @@ export function MarketplaceClient() {
               const pct = Math.min(
                 100,
                 Math.round((loan.amountFundedBDT / loan.amountRequestedBDT) * 100)
+              );
+              const sampleReturn5k = calculateLenderExpectedReturn(
+                5_000,
+                loan.interestRate,
+                loan.termMonths
               );
 
               return (
@@ -580,7 +991,7 @@ export function MarketplaceClient() {
                     </p>
 
                     <div
-                      className="grid grid-cols-3 gap-3 py-3 border-y text-sm"
+                      className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-3 border-y text-sm"
                       style={{ borderColor: "var(--border-subtle)" }}
                     >
                       <div>
@@ -593,10 +1004,10 @@ export function MarketplaceClient() {
                       </div>
                       <div>
                         <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                          Installment
+                          Interest rate
                         </p>
-                        <p className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
-                          {formatBDT(loan.monthlyInstallmentBDT, { decimals: 2 })}
+                        <p className="font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
+                          {loan.interestRate}%/yr
                         </p>
                       </div>
                       <div>
@@ -604,7 +1015,15 @@ export function MarketplaceClient() {
                           Term
                         </p>
                         <p className="font-medium tabular-nums" style={{ color: "var(--ink-primary)" }}>
-                          {loan.termMonths} months
+                          {loan.termMonths} mo
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                          Exp. return (per ৳5k)
+                        </p>
+                        <p className="font-semibold tabular-nums" style={{ color: "var(--brand-text)" }}>
+                          +{formatBDT(sampleReturn5k.expectedInterestBDT)}
                         </p>
                       </div>
                     </div>

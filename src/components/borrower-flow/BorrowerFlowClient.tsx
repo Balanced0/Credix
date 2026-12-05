@@ -24,6 +24,7 @@ export function BorrowerFlowClient() {
     principalBDT: DEMO_LOAN_APPLICATION_DEFAULTS.principalBDT,
     purpose: DEMO_LOAN_APPLICATION_DEFAULTS.purpose,
     tenureMonths: DEMO_LOAN_APPLICATION_DEFAULTS.tenureMonths,
+    interestRatePct: DEMO_LOAN_APPLICATION_DEFAULTS.interestRatePct,
     guarantorEnabled: DEMO_LOAN_APPLICATION_DEFAULTS.guarantorEnabled,
     guarantorName: DEMO_LOAN_APPLICATION_DEFAULTS.guarantorName,
     guarantorRelation: DEMO_LOAN_APPLICATION_DEFAULTS.guarantorRelation,
@@ -44,7 +45,7 @@ export function BorrowerFlowClient() {
           Borrower Application &amp; Repayment Flow
         </h1>
         <p className="text-sm sm:text-base max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
-          Walk through identity verification, consented cash-flow assessment, Qard Hasan loan application, and live repayment tracking. All AI outputs are hardcoded demo data.
+          Walk through identity verification, consented cash-flow assessment, risk-based simple-interest loan application, and live repayment tracking. All AI outputs are hardcoded demo data.
         </p>
       </header>
 

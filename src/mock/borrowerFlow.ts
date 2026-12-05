@@ -19,12 +19,21 @@ export interface AssessmentFactor {
   detail: string;
 }
 
+export interface InterestRateFactor {
+  id: string;
+  impact: string;
+  label: string;
+}
+
 export interface HardcodedAssessmentDemoResult {
   demoLabel: "Demo data";
   monthlyIncomeBDT: number;
   monthlyExpensesBDT: number;
   existingObligationsBDT: number;
   availableRepaymentCapacityBDT: number;
+  recommendedInterestRatePct: number;
+  riskRateRangeLabel: string;
+  rateFactors: InterestRateFactor[];
   dataSourceNote: string;
   factors: AssessmentFactor[];
 }
@@ -54,6 +63,35 @@ export const DEMO_FINANCIAL_ASSESSMENT: HardcodedAssessmentDemoResult = {
   monthlyExpensesBDT: 27_000,
   existingObligationsBDT: 3_500,
   availableRepaymentCapacityBDT: 17_500,
+  recommendedInterestRatePct: 12,
+  riskRateRangeLabel: "10% to 16% risk-based annual simple interest",
+  rateFactors: [
+    {
+      id: "base-rate",
+      impact: "14.0% base",
+      label: "Standard small-retail working-capital baseline",
+    },
+    {
+      id: "tenure-discount",
+      impact: "-1.5%",
+      label: "6 years operating Rahim Mudi Bhandar in Mirpur-10",
+    },
+    {
+      id: "repayment-discount",
+      impact: "-1.0%",
+      label: "Previous ৳15,000 loan (CRX-2026-0409) repaid on time",
+    },
+    {
+      id: "guarantor-discount",
+      impact: "-0.5%",
+      label: "Verified family guarantor attached",
+    },
+    {
+      id: "obligation-spread",
+      impact: "+1.0%",
+      label: "Existing ৳3,500 monthly supplier credit obligation",
+    },
+  ],
   dataSourceNote:
     "Consented 3-month MFS merchant records and wholesale supplier purchase slips",
   factors: [
@@ -94,6 +132,7 @@ export const DEMO_LOAN_APPLICATION_DEFAULTS = {
   principalBDT: 20_000,
   purpose: "Dry goods, rice, and cooking oil inventory restock",
   tenureMonths: 6 as 3 | 6 | 9 | 12,
+  interestRatePct: 12,
   guarantorEnabled: true,
   guarantorName: "Kamal Uddin",
   guarantorRelation: "Elder brother",

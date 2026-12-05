@@ -36,14 +36,36 @@ export const SHIELD_FUND_SNAPSHOT: ShieldFundSnapshot = {
   exampleEligibleClaimBDT: 8_000,
   remainingAfterExampleBDT: 42_000,
   policySummary:
-    "Conditional protection reserve funded by allocated platform revenue or voluntary Tabarru contributions. Claims follow written eligibility rules and depend on available reserve balance; it is never guaranteed protection.",
+    "Conditional protection reserve funded by an allocated portion of platform revenue. Claims follow written eligibility rules and depend on available reserve balance; it is never guaranteed protection.",
 };
 
 export const MOCK_LENDER_PROFILE: SimulatedLenderProfile = {
-  name: "Mahmudul Hasan (Simulated Lender)",
+  name: "Mahmudul Karim (Simulated Lender)",
   availableBalanceBDT: 35_000,
   trustLevel: 3,
   perLoanLimitBDT: 10_000,
   activeCommittedBDT: 25_000,
   repaymentsReceivedBDT: 14_500,
+  initialCommitments: [
+    {
+      loanId: "CRX-2026-0401",
+      committedBDT: 5_000,
+      interestEarnedToDateBDT: 0,
+    },
+    {
+      loanId: "CRX-2026-0410",
+      committedBDT: 5_000,
+      interestEarnedToDateBDT: 200,
+    },
+    {
+      loanId: "CRX-2026-0412",
+      committedBDT: 10_000,
+      interestEarnedToDateBDT: 816.67,
+    },
+    {
+      loanId: "CRX-2026-0403",
+      committedBDT: 5_000,
+      interestEarnedToDateBDT: 0,
+    },
+  ],
 };

@@ -4,7 +4,7 @@ import { BorrowerFlowClient } from "@/components/borrower-flow/BorrowerFlowClien
 export const metadata: Metadata = {
   title: "Borrower Flow | Credix",
   description:
-    "Four-step Credix borrower experience: KYC upload, consented financial assessment, Qard Hasan application, and repayment dashboard.",
+    "Four-step Credix borrower experience: KYC upload, consented financial assessment, risk-based simple-interest loan application, and repayment dashboard.",
 };
 
 export default function BorrowerFlowPage() {

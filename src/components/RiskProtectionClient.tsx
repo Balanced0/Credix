@@ -5,27 +5,31 @@ import { formatBDT } from "@/lib/format-bdt";
 import { SHIELD_FUND_SNAPSHOT, TRUST_LADDER_LEVELS } from "@/mock";
 import { AlertTriangleIcon, CheckCircleIcon, ShieldCheckIcon } from "./Icons";
 
-const SHARIAH_CONCEPTS = [
+const LENDING_STRUCTURE_NOTES = [
   {
-    term: "Qard Hasan",
-    meaning: "Interest-free loan where the borrower repays only the principal amount.",
-  },
-  {
-    term: "Ujrah",
+    term: "Simple-interest loans",
     meaning:
-      "Service fee (2% assumption shown in prototype) compensating genuine platform verification and servicing, subject to Shariah review.",
+      "Borrowers pay risk-based simple interest (for example 10% to 16% annually), calculated cleanly across the loan tenure with no compounding penalties.",
   },
   {
-    term: "Wakalah",
-    meaning: "Agency arrangement where the platform administers agreements and collections on behalf of users.",
+    term: "2% platform fee (separate)",
+    meaning:
+      "Credix charges a separate 2% platform servicing fee (৳400.00 on a ৳20,000 loan), kept distinct from borrower installments and lender interest payouts.",
   },
   {
-    term: "Tabarru",
-    meaning: "Voluntary contribution mechanism used when structuring a mutual assistance reserve.",
+    term: "Authorized custody & settlement",
+    meaning:
+      "Funds move only through licensed banking and payment partners under separated accounting between user funds and platform revenue.",
   },
   {
-    term: "Kafalah",
-    meaning: "Verified guarantor arrangement with recorded consent and clear agreement terms.",
+    term: "Conditional Shield Fund",
+    meaning:
+      "A partial protection reserve governed by written eligibility rules; it can be depleted and never guarantees lender principal or interest recovery.",
+  },
+  {
+    term: "Verified Guarantor",
+    meaning:
+      "Borrowers may attach an optional verified guarantor who completes KYC and signs legally enforceable consent.",
   },
 ];
 
@@ -198,13 +202,13 @@ export function RiskProtectionClient() {
         </div>
       </section>
 
-      {/* Islamic Finance & Legal Review Structure */}
-      <section aria-label="Islamic finance concepts under review" className="space-y-3">
+      {/* Lending & Legal Structure Notes */}
+      <section aria-label="Conventional lending and regulatory structure notes" className="space-y-3">
         <h2 className="section-heading" style={{ color: "var(--ink-primary)" }}>
-          Financing &amp; Shariah Structure Notes
+          Pricing &amp; Legal Structure Notes
         </h2>
         <p className="text-sm max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
-          Before live deployment, fee calculation, contract wording, and reserve treatment require qualified legal and Shariah review.
+          Before live deployment, interest disclosures, platform fee handling, and reserve rules require formal regulatory and legal review.
         </p>
         <div
           className="border divide-y"
@@ -214,7 +218,7 @@ export function RiskProtectionClient() {
             borderRadius: "var(--radius-md)",
           }}
         >
-          {SHARIAH_CONCEPTS.map((row) => (
+          {LENDING_STRUCTURE_NOTES.map((row) => (
             <div
               key={row.term}
               className="p-4 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4"

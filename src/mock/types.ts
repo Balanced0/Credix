@@ -53,15 +53,25 @@ export interface LoanRequest {
   amountFundedBDT: number;
   lenderCount: number;
   termMonths: 3 | 6 | 9 | 12;
+  /** Risk-based annual simple interest rate (% per year). */
+  interestRate: number;
+  totalInterestBDT: number;
+  totalRepaymentBDT: number;
   monthlyInstallmentBDT: number;
+  /** Separate 2% platform service fee (not included in monthly installments). */
   platformFeeBDT: number;
-  structureLabel: "Qard Hasan (0% interest)" | "Qard Hasan + 2% Ujrah service fee";
   status: LoanStatus;
   guarantorAttached: boolean;
   aiAssessmentFactors: string[];
   createdAt: string;
   nextDueDate?: string;
   installmentsPaid: number;
+}
+
+export interface LenderCommitment {
+  loanId: string;
+  committedBDT: number;
+  interestEarnedToDateBDT: number;
 }
 
 export interface TrustLadderLevel {
@@ -85,4 +95,5 @@ export interface SimulatedLenderProfile {
   perLoanLimitBDT: number;
   activeCommittedBDT: number;
   repaymentsReceivedBDT: number;
+  initialCommitments: LenderCommitment[];
 }
