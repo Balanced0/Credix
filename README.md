@@ -80,6 +80,7 @@ Credix's AI layer is an independent domain pipeline built to assist human decisi
 
 - **Primary target: SDG 8.10** (Expand access to financial services) by lowering entry barriers for unbanked small businesses and enabling everyday individuals to participate from `৳1,000`.
 - **Secondary target: SDG 8.3** (Support productive entrepreneurship and MSME growth) by directing working capital toward inventory, equipment, and neighborhood trade across Dhaka and district towns.
+- **Secondary target: SDG 9.3** (Access to credit for small-scale enterprises) by giving informal micro and small businesses without collateral or bank history a path to working-capital loans funded by many small lenders.
 
 ---
 

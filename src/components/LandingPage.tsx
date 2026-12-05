@@ -546,7 +546,7 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* 6) Impact (SDG 8.10 and 8.3) */}
+      {/* 6) Impact (SDG 8.10, 8.3, and 9.3) */}
       <section aria-labelledby="impact-heading" className="space-y-5">
         <div className="space-y-1.5">
           <h2
@@ -557,95 +557,156 @@ export function LandingPage() {
             Expected impact &amp; SDG alignment
           </h2>
           <p className="text-sm max-w-[65ch]" style={{ color: "var(--ink-secondary)" }}>
-            Credix aligns with two measurable UN Sustainable Development Goal targets for Bangladesh.
+            Credix aligns with three measurable UN SDG targets for Bangladesh.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <article
-            className="border p-5 space-y-3"
+            className="border p-5 flex flex-col justify-between gap-4"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-default)",
               borderRadius: "var(--radius-md)",
             }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className="font-mono-code text-xs font-semibold px-2.5 py-1 border"
-                style={{
-                  backgroundColor: "var(--brand-tint)",
-                  color: "var(--brand-ink)",
-                  borderColor: "var(--brand-primary)",
-                  borderRadius: "var(--radius-xs)",
-                }}
-              >
-                SDG 8.10
-              </span>
-              <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                Financial inclusion
-              </span>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="font-mono-code text-xs font-semibold px-2.5 py-1 border"
+                  style={{
+                    backgroundColor: "var(--brand-tint)",
+                    color: "var(--brand-ink)",
+                    borderColor: "var(--brand-primary)",
+                    borderRadius: "var(--radius-xs)",
+                  }}
+                >
+                  SDG 8.10
+                </span>
+                <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Financial inclusion
+                </span>
+              </div>
+              <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+                Expand access to financial services
+              </h3>
+              <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                Credix widens credit and direct lending access by replacing collateral hurdles with consented cash-flow verification and ৳1,000 fractional participation.
+              </p>
             </div>
-            <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
-              Expand access to financial services
-            </h3>
-            <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
-              Credix widens credit and direct lending access by replacing collateral hurdles with consented cash-flow verification and ৳1,000 fractional participation.
-            </p>
-            <p
-              className="font-mono-code text-xs p-2 border"
+            <div
+              className="p-3 border space-y-1"
               style={{
                 backgroundColor: "var(--bg-subtle)",
-                color: "var(--status-info-ink)",
                 borderColor: "var(--border-subtle)",
                 borderRadius: "var(--radius-xs)",
               }}
             >
-              [STAT: formal financial account and credit access in Bangladesh (source needed)]
-            </p>
+              <p className="text-xs font-medium leading-relaxed" style={{ color: "var(--ink-primary)" }}>
+                Only 28.8% of Bangladeshi adults have a bank account; 35.5% have no formal financial account at all.
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                Source: Bangladesh Bank, National Financial Inclusion Survey 2025.
+              </p>
+            </div>
           </article>
 
           <article
-            className="border p-5 space-y-3"
+            className="border p-5 flex flex-col justify-between gap-4"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: "var(--border-default)",
               borderRadius: "var(--radius-md)",
             }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className="font-mono-code text-xs font-semibold px-2.5 py-1 border"
-                style={{
-                  backgroundColor: "var(--accent-tint)",
-                  color: "var(--accent-ink)",
-                  borderColor: "var(--accent-primary)",
-                  borderRadius: "var(--radius-xs)",
-                }}
-              >
-                SDG 8.3
-              </span>
-              <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
-                MSME productivity
-              </span>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="font-mono-code text-xs font-semibold px-2.5 py-1 border"
+                  style={{
+                    backgroundColor: "var(--accent-tint)",
+                    color: "var(--accent-ink)",
+                    borderColor: "var(--accent-primary)",
+                    borderRadius: "var(--radius-xs)",
+                  }}
+                >
+                  SDG 8.3
+                </span>
+                <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  MSME productivity
+                </span>
+              </div>
+              <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+                Support entrepreneurship and MSME growth
+              </h3>
+              <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                Credix channels working capital for inventory, sewing equipment, poultry feed, and repair tools directly to small-business owners in Dhaka and district towns.
+              </p>
             </div>
-            <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
-              Support entrepreneurship and MSME growth
-            </h3>
-            <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
-              Credix channels working capital for inventory, sewing equipment, poultry feed, and repair tools directly to small-business owners in Dhaka and district towns.
-            </p>
-            <p
-              className="font-mono-code text-xs p-2 border"
+            <div
+              className="p-3 border space-y-1"
               style={{
                 backgroundColor: "var(--bg-subtle)",
-                color: "var(--status-info-ink)",
                 borderColor: "var(--border-subtle)",
                 borderRadius: "var(--radius-xs)",
               }}
             >
-              [STAT: MSME employment and GDP contribution in Bangladesh (source needed)]
-            </p>
+              <p className="text-xs font-medium leading-relaxed" style={{ color: "var(--ink-primary)" }}>
+                CMSMEs employ ~87% of Bangladesh&apos;s workforce and contribute ~25% of GDP.
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                Source: ILO Bangladesh, 2023.
+              </p>
+            </div>
+          </article>
+
+          <article
+            className="border p-5 flex flex-col justify-between gap-4"
+            style={{
+              backgroundColor: "var(--bg-surface)",
+              borderColor: "var(--border-default)",
+              borderRadius: "var(--radius-md)",
+            }}
+          >
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span
+                  className="font-mono-code text-xs font-semibold px-2.5 py-1 border"
+                  style={{
+                    backgroundColor: "var(--status-info-tint)",
+                    color: "var(--status-info-ink)",
+                    borderColor: "var(--status-info)",
+                    borderRadius: "var(--radius-xs)",
+                  }}
+                >
+                  SDG 9.3
+                </span>
+                <span className="text-xs" style={{ color: "var(--ink-muted)" }}>
+                  Small-enterprise credit
+                </span>
+              </div>
+              <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+                Access to credit for small-scale enterprises
+              </h3>
+              <p className="text-sm" style={{ color: "var(--ink-secondary)" }}>
+                Credix gives informal micro and small businesses without collateral or bank history a path to working-capital loans, funded by many small lenders instead of one institution.
+              </p>
+            </div>
+            <div
+              className="p-3 border space-y-1"
+              style={{
+                backgroundColor: "var(--bg-subtle)",
+                borderColor: "var(--border-subtle)",
+                borderRadius: "var(--radius-xs)",
+              }}
+            >
+              <p className="text-xs font-medium leading-relaxed" style={{ color: "var(--ink-primary)" }}>
+                ~80% of CMSMEs operate informally, which locks most out of formal bank credit.
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                Source: ILO Bangladesh, 2023.
+              </p>
+            </div>
           </article>
         </div>
       </section>
