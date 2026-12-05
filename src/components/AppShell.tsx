@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { href: "/borrower", label: "Borrower Flow" },
   { href: "/borrowers", label: "Borrowers" },
   { href: "/risk-protection", label: "Trust & Protection" },
+  { href: "/admin", label: "Admin" },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
