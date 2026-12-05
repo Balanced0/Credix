@@ -238,57 +238,69 @@ export function LandingPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div
-            className="p-5 border space-y-3"
+            className="p-5 border flex flex-col justify-between gap-4"
             style={{
               backgroundColor: "var(--bg-subtle)",
               borderColor: "var(--border-subtle)",
               borderRadius: "var(--radius-md)",
             }}
           >
-            <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
-              Small-business borrowers without collateral or credit files
-            </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-              Neighborhood grocers, tailors, poultry farms, and workshops across Bangladesh generate steady daily cash flow, yet banks often require formal collateral, established credit history, and lengthy paperwork.
-            </p>
-            <p
-              className="font-mono-code text-xs p-2.5 border"
+            <div className="space-y-3">
+              <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+                Small-business borrowers without collateral or credit files
+              </h3>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
+                Neighborhood grocers, tailors, poultry farms, and workshops across Bangladesh generate steady daily cash flow, yet banks often require formal collateral, established credit history, and lengthy paperwork.
+              </p>
+            </div>
+            <div
+              className="p-3 border space-y-1"
               style={{
                 backgroundColor: "var(--bg-surface)",
-                color: "var(--status-info-ink)",
                 borderColor: "var(--border-default)",
                 borderRadius: "var(--radius-xs)",
               }}
             >
-              [STAT: unbanked adults and MSME credit gap in Bangladesh (source needed)]
-            </p>
+              <p className="text-xs font-medium leading-relaxed" style={{ color: "var(--ink-primary)" }}>
+                MSMEs in Bangladesh face a $2.8 billion financing gap, and nearly 30% of rural households still borrow from informal lenders.
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                Source: IFC (2023); InM &amp; Bangladesh Bank, Comprehensive Rural Finance Study (2026)
+              </p>
+            </div>
           </div>
 
           <div
-            className="p-5 border space-y-3"
+            className="p-5 border flex flex-col justify-between gap-4"
             style={{
               backgroundColor: "var(--bg-subtle)",
               borderColor: "var(--border-subtle)",
               borderRadius: "var(--radius-md)",
             }}
           >
-            <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
-              Everyday savers with no simple way to lend directly
-            </h3>
-            <p className="text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
-              Individuals willing to commit modest amounts (৳1,000 to ৳20,000) to real businesses lack a structured platform that verifies borrower identity, explains repayment capacity, and lets them spread risk across multiple borrowers.
-            </p>
-            <p
-              className="font-mono-code text-xs p-2.5 border"
+            <div className="space-y-3">
+              <h3 className="text-base font-semibold" style={{ color: "var(--ink-primary)" }}>
+                Everyday savers with no simple way to lend directly
+              </h3>
+              <p className="text-sm leading-relaxed" style={{ color: "var(--ink-secondary)" }}>
+                Individuals willing to commit modest amounts (৳1,000 to ৳20,000) to real businesses lack a structured platform that verifies borrower identity, explains repayment capacity, and lets them spread risk across multiple borrowers.
+              </p>
+            </div>
+            <div
+              className="p-3 border space-y-1"
               style={{
                 backgroundColor: "var(--bg-surface)",
-                color: "var(--status-info-ink)",
                 borderColor: "var(--border-default)",
                 borderRadius: "var(--radius-xs)",
               }}
             >
-              [STAT: household savings participation outside formal lending in Bangladesh (source needed)]
-            </p>
+              <p className="text-xs font-medium leading-relaxed" style={{ color: "var(--ink-primary)" }}>
+                44.7% of adults already use mobile financial services, but only 28.8% hold a bank account, so most savers are digital yet have no formal way to put money to work.
+              </p>
+              <p className="text-[11px]" style={{ color: "var(--ink-muted)" }}>
+                Source: Bangladesh Bank, National Financial Inclusion Survey 2025
+              </p>
+            </div>
           </div>
         </div>
       </section>
