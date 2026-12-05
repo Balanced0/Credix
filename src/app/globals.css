@@ -1,0 +1,241 @@
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/noto-sans-bengali/400.css";
+@import "@fontsource/noto-sans-bengali/500.css";
+@import "@fontsource/noto-sans-bengali/600.css";
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --bg-canvas: #F8F7F4;
+  --bg-surface: #FFFFFF;
+  --bg-subtle: #F0EEE9;
+  --bg-inset: #E7E4DC;
+
+  /* Typography */
+  --ink-primary: #161B18;
+  --ink-secondary: #4E5852;
+  --ink-muted: #5B6660;
+
+  /* Core 1: Credix Institutional Green */
+  --brand-primary: #0E5A46;
+  --brand-hover: #0A4535;
+  --brand-active: #08382B;
+  --brand-on-primary: #FFFFFF;
+  --brand-text: #0E5A46;
+  --brand-tint: #E7F2EE;
+  --brand-ink: #0B4636;
+
+  /* Core 2: Ledger Navy */
+  --navy-primary: #182B40;
+  --navy-tint: #EBF0F5;
+  --navy-ink: #182B40;
+
+  /* Deliberate Accent: Burnished Brass */
+  --accent-primary: #8F4F0C;
+  --accent-tint: #FDF4E7;
+  --accent-ink: #7A4208;
+
+  /* Semantic Status */
+  --status-success: #146C43;
+  --status-success-tint: #EAF7F0;
+  --status-success-ink: #115937;
+
+  --status-warning: #8F4F0C;
+  --status-warning-tint: #FEF5E7;
+  --status-warning-ink: #8F4F0C;
+
+  --status-danger: #B42318;
+  --status-danger-tint: #FEF0EE;
+  --status-danger-ink: #911B12;
+
+  --status-info: #1D4E89;
+  --status-info-tint: #EEF4FB;
+  --status-info-ink: #173E6E;
+
+  /* Borders & Focus */
+  --border-subtle: #E4E1D8;
+  --border-default: #CCC7BC;
+  --border-strong: #858E88;
+  --focus-ring: #0E5A46;
+
+  /* Shadows (dropdowns and modals only) */
+  --shadow-sm: 0 2px 6px rgba(22, 27, 24, 0.08);
+  --shadow-md: 0 10px 28px rgba(22, 27, 24, 0.14);
+
+  /* Radii */
+  --radius-none: 0px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Fonts */
+  --font-sans: "IBM Plex Sans", "Noto Sans Bengali", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --bg-canvas: #0E1311;
+  --bg-surface: #151B18;
+  --bg-subtle: #1D2521;
+  --bg-inset: #242E29;
+
+  /* Typography */
+  --ink-primary: #EDF0ED;
+  --ink-secondary: #A8B3AC;
+  --ink-muted: #8E9B94;
+
+  /* Core 1: Credix Institutional Green */
+  --brand-primary: #157358;
+  --brand-hover: #115D47;
+  --brand-active: #0E4D3B;
+  --brand-on-primary: #FFFFFF;
+  --brand-text: #5AD4A8;
+  --brand-tint: #132D24;
+  --brand-ink: #A6E8CE;
+
+  /* Core 2: Ledger Navy */
+  --navy-primary: #9BBCE0;
+  --navy-tint: #182636;
+  --navy-ink: #C6D9EE;
+
+  /* Deliberate Accent: Burnished Brass */
+  --accent-primary: #EAA94D;
+  --accent-tint: #2E2110;
+  --accent-ink: #F6C97D;
+
+  /* Semantic Status */
+  --status-success: #58D69B;
+  --status-success-tint: #132B20;
+  --status-success-ink: #9CE8C4;
+
+  --status-warning: #F2BA59;
+  --status-warning-tint: #2C200F;
+  --status-warning-ink: #F2BA59;
+
+  --status-danger: #F97B72;
+  --status-danger-tint: #331716;
+  --status-danger-ink: #FBB1AC;
+
+  --status-info: #7EB5F2;
+  --status-info-tint: #16263A;
+  --status-info-ink: #B5D6FA;
+
+  /* Borders & Focus */
+  --border-subtle: #232B27;
+  --border-default: #313B36;
+  --border-strong: #6E7A73;
+  --focus-ring: #5AD4A8;
+
+  /* Shadows */
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+
+  /* Accessible interaction affordances (DESIGN.md Section 9) */
+  a[href]:not([aria-disabled="true"]),
+  button:not(:disabled):not([aria-disabled="true"]),
+  summary,
+  select:not(:disabled),
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.font-mono-code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.display-headline {
+  font-size: clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-weight: 600;
+}
+
+.page-title {
+  font-size: clamp(1.5rem, 1.25rem + 0.9vw, 1.875rem);
+  line-height: 1.22;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+}
+
+.section-heading {
+  font-size: clamp(1.25rem, 1.12rem + 0.5vw, 1.5rem);
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+
+.kpi-lg {
+  font-size: clamp(1.625rem, 1.35rem + 1vw, 2.125rem);
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
